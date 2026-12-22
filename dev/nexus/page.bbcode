@@ -1,0 +1,60 @@
+[size=4][b]Description[/b][/size]
+An in-game mod menu for Metro Exodus Enhanced Edition on PC. Press F1, or press both sticks in on a controller.
+
+Each row says what it does when you move onto it. The game keeps running while the menu is open. Most rows are switches, and turning one off puts the game back how it was. Some rows are one-off actions. Rows that are on stay on through loads and game restarts. Game Speed always starts at normal. Saved positions are kept for good, five for each level.
+
+Rows that touch the game stay locked until a save is loaded.
+
+This mod used to be called Aurora. The menu and the file names are new.
+
+[size=4][b]Installation instructions[/b][/size]
+[list=1]
+[*]Open the game folder. In Steam, right-click Metro Exodus Enhanced Edition, then Manage, then Browse local files.[/*]
+[*]Copy everything from the zip into it. You end up with [b]winmm.dll[/b] next to [b]MetroExodus.exe[/b], and [b]plugins/ThatMetroExodusMod.asi[/b].[/*]
+[*]Start the game and press F1.[/*]
+[/list]If another mod already gave you an ASI loader, keep yours and only copy the [b]plugins[/b] folder.
+
+If you had Aurora, delete [b]plugins/Aurora.asi[/b] and the [b]plugins/Aurora[/b] folder first. The two can't run together, and Aurora's settings don't carry over.
+
+When you update, copy the new files over the old ones. Your settings stay.
+
+To uninstall, delete winmm.dll, plugins/ThatMetroExodusMod.asi and the plugins/ThatMetroExodusMod folder. Keep winmm.dll if another mod uses it.
+
+[size=4][b]Main features[/b][/size]
+The menu has six pages.
+[list]
+[*]Player: God Mode, Enemies Hold Fire, Unlimited Stamina, Battery Always Full and Heal. Filter Lasts Forever, Unbreakable Gas Mask and Repair Gas Mask. Run Speed and Jump Height.[/*]
+[*]Weapons: Unlimited Ammo, Unlimited Clip, Unlimited Throwables and Pressure Never Drops for the Tikhar and Helsing. No Recoil, No Turn Sway, Always Clean, Fire Rate, Damage and One Hit Kills. Get All Attachments. The Guns tab lists every kind of gun in the level and gives you a copy of one, attachments and all.[/*]
+[*]Items: Unlimited Medkits and Unlimited Spare Filters. Free Crafting, Add 100 Materials and Add 100 Chemicals. Collect All Notes and Collect All Postcards.[/*]
+[*]Travel: Noclip, Teleport To Objective and Reveal All Map Marks. Five saved positions for each level and Go Back. The Places tab lists every place on your map, to search, sort and go to.[/*]
+[*]World: Game Speed, Set Time Of Day and Nobody Gets Hurt. Light or put out every lamp, candle and fire around you. The Markers tab puts markers on screen for enemies, friends, loot, your objective and the places on your map.[/*]
+[*]Settings: layout, menu size and side, opacity, the open key and the controller options. Windowed, which starts the game in a window. The Enhanced Edition has no windowed option of its own. Turn Everything Off.[/*]
+[/list][b]Controls[/b]
+The menu has two layouts. Keyboard and mouse gets a window you click around in. A controller gets a sheet at the side of the screen. It follows whatever you used last, and Settings can pin one.
+[list]
+[*]Keyboard: F1 opens and closes, and F2 gives the menu the mouse. The arrow keys move and change values. Enter selects and Backspace goes back. Page Up and Page Down switch tabs. Delete puts a row back to normal and Space opens a row's options.[/*]
+[*]Controller: both sticks pressed in open and close. D-pad moves and changes values, A selects, B goes back, LB and RB switch tabs, Y puts a row back to normal and X opens a row's options.[/*]
+[/list]The open key can be changed in Settings. Opening with the sticks can be turned off there too.
+
+Your settings are saved in [b]plugins/ThatMetroExodusMod/settings.toml[/b]. Delete it to go back to defaults.
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*]Metro Exodus Enhanced Edition on Steam. The original release isn't supported. The mod was made for the build with a MetroExodus.exe of 25,697,352 bytes. Other builds may work, and the log says what it couldn't find.[/*]
+[*]Ultimate ASI Loader, which is in the zip as winmm.dll.[/*]
+[/list]The mod changes no game files. If a game update breaks something, the rows that need it lock and say why. The rest of the menu keeps working.
+
+[b]Known limits[/b]
+[list]
+[*]HDR isn't handled. The menu is drawn for SDR.[/*]
+[*]A gun can only be given if one of its kind is in the level you're in. The game never builds a gun from nothing, so the mod copies one that is there.[/*]
+[/list]If something breaks, send me [b]ThatMetroExodusMod.log[/b] from plugins/ThatMetroExodusMod/logs. ThatMetroExodusMod.prev.log next to it is the log from the session before.
+
+Source code is on [url=https://github.com/XeTrinityz/ThatMetroExodusMod]GitHub[/url].
+
+[size=4][b]Shout outs[/b][/size]
+[list]
+[*]ThirteenAG for [url=https://github.com/ThirteenAG/Ultimate-ASI-Loader]Ultimate ASI Loader[/url][/*]
+[*]Dear ImGui, MinHook, toml++, JSON for Modern C++ and FreeType, which the menu is built on[/*]
+[*]The authors of the Manrope and Space Grotesk fonts[/*]
+[/list]
