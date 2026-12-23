@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 #include <windows.h>
 
@@ -38,6 +39,12 @@ namespace tmem::pages
         std::atomic<bool> markLoot = false;
         Slider* markerRange = nullptr;
         Slider* lightRange = nullptr;
+        // How much of each kind's markers shows.
+        Choice* enemyStyle = nullptr;
+        Choice* friendStyle = nullptr;
+        Choice* objectiveStyle = nullptr;
+        Choice* placeStyle = nullptr;
+        Choice* lootStyle = nullptr;
         // Colours as ImGui packs them: alpha, blue, green, red.
         constexpr std::uint32_t EnemyColour = 0xFF3848FF;
         constexpr std::uint32_t FriendColour = 0xFF6BFF7C;
@@ -57,6 +64,39 @@ namespace tmem::pages
         constexpr float MarkerHeight = 1.8f;
         // Places on the map with no object under them have no height. They're drawn this far above the player.
         constexpr float PlaceHeight = 2.0f;
+
+        // The glyph for each kind of loot LootNear names.
+        constexpr std::pair<std::string_view, const char*> LootGlyphs[] = {
+            {"Supplies", "crate"},
+            {"Bullets", "bullet"},
+            {"Ammo", "magazine"},
+            {"Crafting", "wrench"},
+            {"Medkit", "medkit"},
+            {"Filter", "wind"},
+            {"Arrows", "crosshair"},
+            {"Weapon", "rifle"},
+        };
+
+        const char* LootGlyph(std::string_view kind)
+        {
+            const auto found = std::ranges::find(LootGlyphs, kind, &std::pair<std::string_view, const char*>::first);
+            return found != std::end(LootGlyphs) ? found->second : "package";
+        }
+
+        markers::Marker Pin(float x, float y, float z, std::uint32_t colour, const char* glyph, std::string label, float distance,
+            const Choice* style)
+        {
+            markers::Marker pin;
+            pin.position[0] = x;
+            pin.position[1] = y;
+            pin.position[2] = z;
+            pin.colour = colour;
+            pin.glyph = glyph;
+            pin.label = std::move(label);
+            pin.distance = distance;
+            pin.show = markers::Picked(*style);
+            return pin;
+        }
 
         // One kind of creature being marked, kept between frames.
         struct Marked
@@ -102,18 +142,21 @@ namespace tmem::pages
             {
                 float& most = full[each.entity];
                 most = std::max(most, each.health);
-                found.push_back({{each.position[0], each.position[1] + MarkerHeight, each.position[2]}, colour,
-                    std::format("{:.0f}m", each.distance), each.distance, std::clamp(each.health / most, 0.0f, 1.0f)});
+                auto pin = Pin(each.position[0], each.position[1] + MarkerHeight, each.position[2], colour, enemies ? "skull" : "user",
+                    enemies ? "Enemy" : "Friend", each.distance, enemies ? enemyStyle : friendStyle);
+                pin.bar = std::clamp(each.health / most, 0.0f, 1.0f);
+                found.push_back(std::move(pin));
             }
             markers::Set(kind, std::move(found));
             marked.shown = true;
         }
 
-        markers::Marker PlaceMarker(const game::map::Place& place, const float* here, std::uint32_t colour, const std::string& label)
+        markers::Marker PlaceMarker(const game::map::Place& place, const float* here, std::uint32_t colour, const char* glyph,
+            const std::string& label, const Choice* style)
         {
             const float y = std::isnan(place.y) ? here[1] + PlaceHeight : place.y + MarkerHeight;
             const float distance = std::hypot(place.x - here[0], place.z - here[2]);
-            return {{place.x, y, place.z}, colour, std::format("{} {:.0f}m", label, distance), distance};
+            return Pin(place.x, y, place.z, colour, glyph, label, distance, style);
         }
 
         void MarkLoot()
@@ -146,7 +189,7 @@ namespace tmem::pages
             {
                 const float* at = each.seen.position;
                 const float distance = std::hypot(at[0] - here[0], at[1] - here[1], at[2] - here[2]);
-                found.push_back({{at[0], at[1] + LootHeight, at[2]}, LootColour, std::format("{} {:.0f}m", each.kind, distance), distance});
+                found.push_back(Pin(at[0], at[1] + LootHeight, at[2], LootColour, LootGlyph(each.kind), each.kind, distance, lootStyle));
             }
             markers::Set("loot", std::move(found));
             shown = true;
@@ -172,7 +215,7 @@ namespace tmem::pages
             {
                 std::vector<markers::Marker> found;
                 if (const auto objective = game::map::Objective(places))
-                    found.push_back(PlaceMarker(*objective, here, ObjectiveColour, "Objective"));
+                    found.push_back(PlaceMarker(*objective, here, ObjectiveColour, "flag", "Objective", objectiveStyle));
                 markers::Set("objective", std::move(found));
                 shownObjective = true;
             }
@@ -182,7 +225,7 @@ namespace tmem::pages
                 // The main objective's mark is Mark Objective's. Side tasks, like a teddy to find, stay.
                 for (const auto& place : places)
                     if (place.task != game::map::Place::Task::Main)
-                        found.push_back(PlaceMarker(place, here, PlaceColour, place.label));
+                        found.push_back(PlaceMarker(place, here, PlaceColour, "map-pin", place.label, placeStyle));
                 markers::Set("places", std::move(found));
                 shownPlaces = true;
             }
@@ -236,7 +279,18 @@ namespace tmem::pages
             Follow(places, markPlaces);
             markerRange = Make<Slider>("world.markers.range", "Marker Range", "For enemies, friends and loot.", 25.0f, 500.0f, 25.0f,
                 100.0f, " m");
-            Add(tab, "Markers", {enemies, friends, loot, objective, places, markerRange}).Look("eye", "cyan");
+            const auto style = [](Toggle* row) {
+                auto* made = markers::ShowRow(row->Id() + "style");
+                row->options.push_back(made);
+                return made;
+            };
+            enemyStyle = style(enemies);
+            friendStyle = style(friends);
+            lootStyle = style(loot);
+            objectiveStyle = style(objective);
+            placeStyle = style(places);
+            Add(tab, "Markers", {enemies, friends, loot, objective, places, markerRange}).Look("map-pin", "cyan");
+            markers::AddRows(tab, "world.markers.look");
 
             markers::SetProjector(&game::world::Project);
             game::frame::Every("Mark Enemies", [] {
