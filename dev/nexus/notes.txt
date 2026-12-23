@@ -1,20 +1,8 @@
-## 2.0.0
+## 2.0.1
 
-- The mod has a new name, That Metro Exodus Mod. It used to be Aurora. Delete plugins/Aurora.asi and the plugins/Aurora folder before you install this one. Aurora's settings don't carry over.
-- The menu is new. Keyboard and mouse gets a window you click around in, and a controller gets a sheet at the side. It follows whatever you used last. The wrist device and its Phosphor colours are gone.
-- Rows that touch the game stay locked until a save is loaded.
-- Weapons has a Guns tab in place of Find Guns and Give Gun. It lists the guns in the level on its own, and you can search and sort it.
-- Travel has a Places tab in place of Find Places and Teleport To Place. It lists the places on your map with how far each one is.
-- Buttons say what they did in a short message, like "Added 12." or "No ground found there."
-- Heal shows your health and Repair Gas Mask shows the mask's condition.
-- New: One Hit Kills, on the Weapons page.
-- New: Set Time Of Day, on the World page. It moves the clock forward to the hour you pick and shows the time it is now.
-- Saved positions are kept after you close the game, five for each level. A slot only takes you to a position saved in the level you're in.
-- Unlimited Ammo, Unlimited Throwables and Unlimited Medkits no longer change the weapon set of a New Game Plus run. A save made with one of them on in Aurora is cleaned up when you load it outside New Game Plus.
-- Get All Attachments, Collect All Notes, Collect All Postcards and Reveal All Map Marks ask before they run. Save Position asks before it replaces a saved slot.
-- Always Clean only touches guns and their parts. It used to change a value on everything in the level.
-- Damage no longer scales the hits you do to yourself, like your own grenade.
-- Turning Unlimited Stamina off gives back the speed and movement the level had set.
-- Backspace goes back. Esc doesn't any more, so it reaches the game.
-- F10 can't be the open key any more. Pick another one in Settings if you used it.
-- Settings has the layout, opacity, animations, button prompts and a switch for opening the menu with both sticks.
+- The menu has a new look. Lists show everything about an entry on one pane, and a list's column names sort it.
+- The menu draws right with HDR on. Settings has HDR and HDR Brightness when the game's picture is HDR.
+- Markers are new. Each is a pin with an icon for what it marks, and each kind has a Style, which is Icon and Name, Icon Only or Dot.
+- A new Look section sets the size and opacity of all markers, whether they show the distance, and whether far ones shrink to dots.
+- Clicks in the menu no longer reach the game.
+- The messages on screen are new, with one card per row.

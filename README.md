@@ -73,7 +73,6 @@ Send `ThatMetroExodusMod.log` from the run where it went wrong. If the game cras
 
 ## Known limits
 
-- HDR is not handled. The menu is drawn for SDR.
 - A gun can only be given if one of its kind is in the level you're in. The game never builds a gun from nothing, so the mod copies one that is there.
 
 ## Uninstall
