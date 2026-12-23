@@ -2,12 +2,12 @@
 
 #include <algorithm>
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <format>
 #include <functional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "game/cheats.h"
@@ -98,10 +98,13 @@ namespace tmem::pages
             {"Valve", "binoculars", "Sniper rifle", "A bolt-action rifle for long range."},
         };
 
-        // What the level has to copy from, about once a second while the menu is open.
+        // What the level has to copy from.
         void ListGuns(Browser* list)
         {
-            guns = game::guns::InLevel();
+            auto found = game::guns::InLevel();
+            if (!found)
+                return;
+            guns = std::move(*found);
             std::vector<browse::Entry> entries;
             for (const auto& gun : guns)
             {
@@ -130,12 +133,9 @@ namespace tmem::pages
             locks::Gameplay(list, needs);
             give = list->run;
 
-            ticker::WhileMenuOpen([list, last = std::chrono::steady_clock::time_point{}]() mutable {
-                const auto now = std::chrono::steady_clock::now();
-                if (now - last < std::chrono::seconds(1) || !list->Blocked().empty())
-                    return;
-                last = now;
-                ListGuns(list);
+            game::frame::Every("Guns list", [list] {
+                if (list->Listed() && list->Blocked().empty())
+                    ListGuns(list);
             });
 
             game::frame::Every("Give gun", [] {

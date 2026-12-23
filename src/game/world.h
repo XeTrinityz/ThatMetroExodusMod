@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "game/entities.h"
+
 // The world around the player. Game thread only.
 namespace tmem::game::world
 {
@@ -38,29 +40,37 @@ namespace tmem::game::world
         float health = 0;
     };
 
+    // A search that goes over every entity a part at a time. The searches below take one step each and are called every
+    // frame. They return true when `found` has everything, and then it's the caller's to take. With no level being played
+    // that's at once, with nothing in it.
+    template <class T>
+    struct Search
+    {
+        entities::Sweep sweep;
+        std::vector<T> found;
+    };
+
     // The living people and creatures within `range` metres of the player, on the other side or on the player's own.
-    // Those with no side are neither, and those not in the world yet are left out. Walks every entity, so not every frame.
-    std::vector<Seen> Creatures(float range, bool enemies);
+    // Those with no side are neither, and those not in the world yet are left out.
+    bool FindCreatures(Search<Seen>& search, float range, bool enemies);
 
     // Loot lying free in the world within `range` metres of the player, with what kind it is, like "Supplies" or "Ammo".
-    // Walks every entity, so not every frame.
     struct Loot
     {
         Seen seen;
         std::string kind;
     };
-    std::vector<Loot> LootNear(float range);
+    bool FindLoot(Search<Loot>& search, float range);
 
     // Every gun in the level that the player isn't carrying, lying around or held by someone. `free` when it lies loose.
-    // Walks every entity, so not every frame.
     struct Gun
     {
         Seen seen;
         bool free = false;
     };
-    std::vector<Gun> Guns();
+    bool FindGuns(Search<Gun>& search);
 
-    // Re-reads where each one is now, how far and how hurt, cheaply, for every frame between walks. Drops any that are
-    // gone or dead.
+    // Re-reads where each one is now, how far and how hurt, cheaply, for every frame. Drops any that are gone or
+    // dead.
     void Follow(std::vector<Seen>& seen);
 }

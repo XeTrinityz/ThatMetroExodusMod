@@ -51,13 +51,10 @@ namespace tmem::pages
         constexpr std::uint32_t ObjectiveColour = 0xFF00B0FF;
         constexpr std::uint32_t PlaceColour = 0xFFC8E3E8;
         constexpr std::uint32_t LootColour = 0xFF3CC8FF;
-        // Loot doesn't move, so it's looked for less often, and its labels only need to keep up with the player's walking.
-        constexpr ULONGLONG LootSearchMs = 500;
+        // Loot doesn't move, so its labels only need to keep up with the player's walking.
         constexpr ULONGLONG LootLabelMs = 100;
         // Loot lies on the floor, so the marker sits just above it.
         constexpr float LootHeight = 0.4f;
-        // How often every entity is walked to find what to mark. In between, the ones found are followed each frame.
-        constexpr ULONGLONG CreatureSearchMs = 250;
         // The map changes slowly, and reading it resolves every mark's object.
         constexpr ULONGLONG MapSearchMs = 2000;
         // About head height, so the marker sits over them and not at their feet.
@@ -65,7 +62,7 @@ namespace tmem::pages
         // Places on the map with no object under them have no height. They're drawn this far above the player.
         constexpr float PlaceHeight = 2.0f;
 
-        // The glyph for each kind of loot LootNear names.
+        // The glyph for each kind of loot FindLoot names.
         constexpr std::pair<std::string_view, const char*> LootGlyphs[] = {
             {"Supplies", "crate"},
             {"Bullets", "bullet"},
@@ -102,14 +99,14 @@ namespace tmem::pages
         struct Marked
         {
             bool shown = false;
+            game::world::Search<game::world::Seen> search;
             std::vector<game::world::Seen> seen;
             // Health is on each class's own scale, like 0.15 for a rat and 1001 for someone the story keeps alive. The
             // game keeps no maximum, so each bar is against the most that creature has been seen with.
             std::unordered_map<std::uintptr_t, float> fullHealth;
-            ULONGLONG next = 0;
         };
 
-        // Keeps one kind of creature marked: walks the entities now and then and follows the ones found every frame.
+        // Keeps one kind of creature marked: searches the entities a part at a time and follows the ones found every frame.
         void MarkCreatures(const char* kind, const std::atomic<bool>& on, bool enemies, std::uint32_t colour, Marked& marked)
         {
             auto& seen = marked.seen;
@@ -119,23 +116,19 @@ namespace tmem::pages
                 if (marked.shown)
                     markers::Set(kind, {});
                 marked.shown = false;
+                marked.search = {};
                 seen.clear();
                 full.clear();
                 return;
             }
-            const ULONGLONG now = GetTickCount64();
-            if (now >= marked.next)
+            if (game::world::FindCreatures(marked.search, markerRange->Value(), enemies))
             {
-                marked.next = now + CreatureSearchMs;
-                seen = game::world::Creatures(markerRange->Value(), enemies);
+                seen = std::exchange(marked.search.found, {});
                 std::erase_if(full, [&](const auto& entry) {
                     return std::none_of(seen.begin(), seen.end(), [&](const auto& each) { return each.entity == entry.first; });
                 });
             }
-            else
-            {
-                game::world::Follow(seen);
-            }
+            game::world::Follow(seen);
             std::vector<markers::Marker> found;
             found.reserve(seen.size());
             for (const auto& each : seen)
@@ -161,28 +154,29 @@ namespace tmem::pages
 
         void MarkLoot()
         {
+            static game::world::Search<game::world::Loot> search;
             static std::vector<game::world::Loot> loot;
             static bool shown = false;
-            static ULONGLONG nextSearch = 0, nextLabels = 0;
+            static ULONGLONG nextLabels = 0;
             if (!markLoot)
             {
                 if (shown)
                     markers::Set("loot", {});
                 shown = false;
+                search = {};
                 loot.clear();
-                nextSearch = nextLabels = 0;
+                nextLabels = 0;
                 return;
             }
             const ULONGLONG now = GetTickCount64();
             const float* here = game::travel::Position();
-            if (!here || now < nextLabels)
+            if (!here)
+                return;
+            if (game::world::FindLoot(search, markerRange->Value()))
+                loot = std::exchange(search.found, {});
+            if (now < nextLabels)
                 return;
             nextLabels = now + LootLabelMs;
-            if (now >= nextSearch)
-            {
-                nextSearch = now + LootSearchMs;
-                loot = game::world::LootNear(markerRange->Value());
-            }
             std::vector<markers::Marker> found;
             found.reserve(loot.size());
             for (const auto& each : loot)

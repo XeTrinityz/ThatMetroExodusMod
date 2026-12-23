@@ -20,9 +20,10 @@ namespace tmem::game::guns
     // Finds the game's copy and take. On the start thread.
     void Install();
 
-    // Game thread. One gun of each base kind in the level that the player isn't carrying, sorted by label. A loose one
-    // is picked over one someone holds, then the nearest.
-    std::vector<Found> InLevel();
+    // Game thread, every frame while the guns are wanted. One gun of each base kind in the level that the player isn't
+    // carrying, sorted by label. A loose one is picked over one someone holds, then the nearest. The search takes many
+    // frames, and there's nothing until it's done.
+    std::optional<std::vector<Found>> InLevel();
 
     // Game thread. Copies the gun with its attachments and returns the copy's id, or nothing when the gun is gone or the
     // copy failed. The copy appears where the gun is.

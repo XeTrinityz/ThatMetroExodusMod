@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -97,6 +98,11 @@ namespace tmem::game::world
             return team != NoTeam && ours != NoTeam && (team != ours || team == EveryonesEnemy || team == Deathmatch);
         }
 
+        // How long each search takes to get round every entity.
+        constexpr std::chrono::milliseconds CreatureSearch{250};
+        // Loot and guns don't move much.
+        constexpr std::chrono::milliseconds ThingSearch{500};
+
         // An entity as a marker sees it.
         Seen See(std::uint32_t id, std::uintptr_t entity, const float* here)
         {
@@ -168,24 +174,25 @@ namespace tmem::game::world
         return x >= 0.0f && x <= 1.0f && y >= 0.0f && y <= 1.0f;
     }
 
-    std::vector<Seen> Creatures(float range, bool enemies)
+    bool FindCreatures(Search<Seen>& search, float range, bool enemies)
     {
-        std::vector<Seen> seen;
         const auto self = player::Entity();
         if (!self || !Running())
-            return seen;
+        {
+            search = {};
+            return true;
+        }
         const float* here = &Field<float>(self, entities::Position);
         const std::uint8_t ours = Field<std::uint8_t>(self, entities::Team);
-        entities::ForEach([&](std::uint32_t id, std::uintptr_t entity) {
+        return search.sweep.Step(CreatureSearch, [&](std::uint32_t id, std::uintptr_t entity) {
             const std::uint8_t team = Field<std::uint8_t>(entity, entities::Team);
             const bool wanted = enemies ? Hostile(team, ours) : team == ours && team != NoTeam && !Hostile(team, ours);
             if (entity == self || !wanted || (Field<std::uint32_t>(entity, entities::Flags) & entities::Hidden) != 0 ||
                 !weapons::IsCreature(entity) || !(Field<float>(entity, entities::Health) > 0.0f))
                 return;
             if (const Seen each = See(id, entity, here); each.distance <= range)
-                seen.push_back(each);
+                search.found.push_back(each);
         });
-        return seen;
     }
 
     namespace
@@ -257,15 +264,17 @@ namespace tmem::game::world
         }
     }
 
-    std::vector<Loot> LootNear(float range)
+    bool FindLoot(Search<Loot>& search, float range)
     {
-        std::vector<Loot> loot;
         const auto self = player::Entity();
         if (!self || !Running())
-            return loot;
+        {
+            search = {};
+            return true;
+        }
         const float* here = &Field<float>(self, entities::Position);
         std::vector<Free> free;
-        entities::ForEach([&](std::uint32_t id, std::uintptr_t entity) {
+        const bool done = search.sweep.Step(ThingSearch, [&](std::uint32_t id, std::uintptr_t entity) {
             if (entity == self || Field<std::uintptr_t>(entity, entities::Parent) != 0 || Field<std::uint8_t>(entity, entities::Team) != NoTeam)
                 return;
             if (const Seen each = See(id, entity, here); each.distance <= range)
@@ -275,30 +284,36 @@ namespace tmem::game::world
         for (const auto& each : free)
         {
             if (each.weapon)
-                loot.push_back({each.seen, WeaponLabel(each.name)});
+                search.found.push_back({each.seen, WeaponLabel(each.name)});
             else if (const char* kind = each.name ? LootKind(each.name) : nullptr)
             {
                 if (kind == SuppliesKind && Field<std::uint8_t>(each.seen.entity, PileOpened) != 0 &&
                     Field<std::uint16_t>(each.seen.entity, PileContentsCount) == 0)
                     continue;
-                loot.push_back({each.seen, kind});
+                search.found.push_back({each.seen, kind});
             }
         }
-        return loot;
+        return done;
     }
 
-    std::vector<Gun> Guns()
+    bool FindGuns(Search<Gun>& search)
     {
-        std::vector<Gun> guns;
         const auto self = player::Entity();
         if (!self)
-            return guns;
+        {
+            search = {};
+            return true;
+        }
         const float* here = &Field<float>(self, entities::Position);
-        entities::ForEach([&](std::uint32_t id, std::uintptr_t entity) {
+        const bool done = search.sweep.Step(ThingSearch, [&](std::uint32_t id, std::uintptr_t entity) {
             if (weapons::IsGun(entity) && !entities::CarriedBy(entity, self))
-                guns.push_back({See(id, entity, here), Field<std::uintptr_t>(entity, entities::Parent) == 0});
+                search.found.push_back({See(id, entity, here), Field<std::uintptr_t>(entity, entities::Parent) == 0});
         });
-        return guns;
+        if (done)
+            std::erase_if(search.found, [](const Gun& gun) {
+                return entities::At(gun.seen.id) != gun.seen.entity || !weapons::IsGun(gun.seen.entity);
+            });
+        return done;
     }
 
     void Follow(std::vector<Seen>& seen)

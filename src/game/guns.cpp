@@ -134,15 +134,18 @@ namespace tmem::game::guns
         Usable();
     }
 
-    std::vector<Found> InLevel()
+    std::optional<std::vector<Found>> InLevel()
     {
+        static world::Search<world::Gun> search;
+        if (!world::FindGuns(search))
+            return std::nullopt;
         struct Best
         {
             const Kind* kind;
             world::Gun gun;
         };
         std::vector<Best> best;
-        for (const auto& gun : world::Guns())
+        for (const auto& gun : std::exchange(search.found, {}))
         {
             const Kind* kind = KindOf(gun.seen.entity);
             if (!kind)

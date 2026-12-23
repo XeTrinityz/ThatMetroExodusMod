@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 
@@ -75,6 +77,38 @@ namespace tmem::game::entities
                     each(id, entity);
         });
     }
+
+    // A walk over every entity spread over many frames. A whole one takes over 10 ms on a big level, which drops frames.
+    class Sweep
+    {
+    public:
+        // Goes on from the last step, as far as the time since then asks for in a walk that takes `whole`. True when it
+        // got to the end, and the next step starts over. What an earlier step found may be gone by then.
+        template <class Each>
+        bool Step(std::chrono::duration<double> whole, Each each)
+        {
+            const auto now = std::chrono::steady_clock::now();
+            const double share = std::min((now - last_) / whole, MostAtOnce);
+            last_ = now;
+            const std::uint32_t end = std::min(Slots, next_ + 1 + static_cast<std::uint32_t>(share * Slots));
+            Locked([&](const Table& table) {
+                for (; next_ < end; ++next_)
+                    if (const auto entity = table.At(next_))
+                        each(next_, entity);
+            });
+            if (next_ < Slots)
+                return false;
+            next_ = 0;
+            return true;
+        }
+
+    private:
+        // After a hitch or a break the walk doesn't catch up in one go.
+        static constexpr double MostAtOnce = 0.125;
+
+        std::uint32_t next_ = 0;
+        std::chrono::steady_clock::time_point last_{};
+    };
 
     // The entity a ref points at, or 0. `address` is where the ref is kept, like an entity's parent field. Safe on
     // memory that may not be there.

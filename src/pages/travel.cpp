@@ -239,8 +239,8 @@ namespace tmem::pages
             arriving.row->Flash(result.failed || !result.text.empty() ? result.text : arriving.target.label, result.failed);
         }
 
-        // What the map shows for this part of the level, every couple of seconds while the menu is open. Reading it
-        // resolves every mark's object.
+        // What the map shows for this part of the level, every couple of seconds while the list is on screen. Reading
+        // it resolves every mark's object.
         void ListPlaces(Browser* list)
         {
             const float* here = game::travel::Position();
@@ -286,7 +286,7 @@ namespace tmem::pages
 
             ticker::WhileMenuOpen([list, last = std::chrono::steady_clock::time_point{}]() mutable {
                 const auto now = std::chrono::steady_clock::now();
-                if (now - last < std::chrono::seconds(2) || !list->Blocked().empty())
+                if (!list->Listed() || now - last < std::chrono::seconds(2) || !list->Blocked().empty())
                     return;
                 last = now;
                 ListPlaces(list);
