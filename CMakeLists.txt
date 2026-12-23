@@ -18,17 +18,4 @@ if(NOT EXISTS "${XTKIT_DIR}/CMakeLists.txt")
 endif()
 add_subdirectory("${XTKIT_DIR}" xtkit)
 
-file(GLOB_RECURSE MOD_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
-
-add_library(ThatMetroExodusMod MODULE ${MOD_SOURCES})
-set_target_properties(ThatMetroExodusMod PROPERTIES SUFFIX ".asi")
-target_include_directories(ThatMetroExodusMod PRIVATE src)
-target_compile_definitions(ThatMetroExodusMod PRIVATE MOD_VERSION="${PROJECT_VERSION}")
-target_compile_options(ThatMetroExodusMod PRIVATE /W4 /WX /permissive- /utf-8 /MP)
-target_link_libraries(ThatMetroExodusMod PRIVATE xtkit::xtkit)
-
-# The dev preset turns this on. A release build never has the loader.
-option(MOD_HOTLOAD "Build ThatMetroExodusModDev.asi, which reloads the mod in a running game" OFF)
-if(MOD_HOTLOAD)
-    xtkit_hotload(ThatMetroExodusMod)
-endif()
+xtkit_mod(ThatMetroExodusMod)

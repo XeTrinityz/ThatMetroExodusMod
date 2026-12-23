@@ -1,0 +1,16 @@
+# What xtkit's dev/pack.py puts in the release zip. It unpacks next to the game's exe.
+name = "That Metro Exodus Mod"
+exe = "MetroExodus.exe"
+install = '''
+That Metro Exodus Mod {version} for Metro Exodus Enhanced Edition (Steam)
+
+1. Copy everything in this zip into the game folder.
+   You end up with winmm.dll next to MetroExodus.exe, and plugins\ThatMetroExodusMod.asi.
+   If another mod already gave you an ASI loader, keep yours and copy only the plugins folder.
+2. If you had Aurora, delete plugins\Aurora.asi and the plugins\Aurora folder. The two can't run together.
+3. Start the game. Press F1 to open the menu, or press both sticks in on a controller.
+
+Settings and logs are kept in plugins\ThatMetroExodusMod.
+To remove the mod, delete plugins\ThatMetroExodusMod.asi and the plugins\ThatMetroExodusMod folder.
+Delete winmm.dll too, unless another mod uses it.
+'''
