@@ -29,6 +29,8 @@ namespace tmem::game::console
         // A command's virtual run(arguments). Settings keep a pointer to their value.
         constexpr std::ptrdiff_t RunCall = 0x8;
         constexpr std::ptrdiff_t SettingValue = 0x18;
+        // The console's virtual queue(format, ...).
+        constexpr std::ptrdiff_t QueueCall = 0x50;
 
         const std::uintptr_t* Console()
         {
@@ -81,6 +83,14 @@ namespace tmem::game::console
         if (!command)
             return false;
         Call<void>(command, RunCall, arguments);
+        return true;
+    }
+
+    bool Queue(const char* name, const char* arguments)
+    {
+        if (!Find(name))
+            return false;
+        Call<void>(*Console(), QueueCall, "%s %s", name, arguments);
         return true;
     }
 

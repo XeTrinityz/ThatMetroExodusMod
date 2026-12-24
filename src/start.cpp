@@ -10,6 +10,7 @@
 #include "game/guns.h"
 #include "game/lights.h"
 #include "game/map.h"
+#include "game/newgameplus.h"
 #include "game/player.h"
 #include "game/resources.h"
 #include "game/travel.h"
@@ -64,6 +65,7 @@ namespace tmem::start
         game::lights::Install();
         game::travel::Install();
         game::world::Install();
+        game::newgameplus::Install();
         const bool hooked = game::Hook();
 
         const auto tally = xt::scan::Needed();

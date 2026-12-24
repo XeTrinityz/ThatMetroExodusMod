@@ -16,6 +16,10 @@ namespace tmem::game::console
     // Runs a command with its arguments, the way the console would. False when there's no such command.
     bool Run(const char* name, const char* arguments);
 
+    // Leaves a command for the console to run between frames, for one that ends the level. False when there's no such
+    // command.
+    bool Queue(const char* name, const char* arguments);
+
     // Where a setting keeps its value, or null when there's no such setting. Writing here skips the setting's own range.
     float* Number(const char* name);
     int* Whole(const char* name);

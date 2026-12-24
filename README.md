@@ -13,14 +13,16 @@ The menu has a page for each part of the game.
 - Player: God Mode, Enemies Hold Fire, Unlimited Stamina, Battery Always Full, Heal and Damage Taken. Filter Lasts Forever, Unbreakable Gas Mask and Repair Gas Mask. Run Speed and Jump Height. See your hidden karma, and add or remove a point.
 - Weapons: Unlimited Ammo, Unlimited Clip, Unlimited Throwables and Pressure Never Drops for the Tikhar and Helsing. No Recoil, No Turn Sway, Always Clean, Fire Rate, Damage and One Hit Kills. Get All Attachments. The Guns tab lists every kind of gun in the level and gives you a copy of one, attachments and all.
 - Items: Unlimited Medkits and Unlimited Spare Filters. Free Crafting, Add 100 Materials and Add 100 Chemicals. Collect All Notes and Collect All Postcards.
-- Travel: Noclip with its own speed, Teleport Where You Look, Teleport To Objective and Reveal All Map Marks. Five saved positions for each level and Go Back. The Places tab lists every place on your map, to search, sort and go to.
-- World: Game Speed, Day Speed, Set Time Of Day and Nobody Gets Hurt. Light or put out every lamp, candle and fire around you. The Weather tab lists the kinds of weather the level has loaded and switches to one. The Markers tab puts markers on screen for enemies, friends, loot, your objective and the places on your map.
+- Travel: Noclip with its own speed, Teleport Where You Look, Teleport To Objective and Reveal All Map Marks. Five saved positions for each level and Go Back. The Places tab lists every place on your map, to search, sort and go to. The Chapters tab starts any chapter of the story from its beginning.
+- World: Game Speed, Day Speed, Set Time Of Day and Nobody Gets Hurt. Light or put out every lamp, candle and fire around you. The Weather tab lists the kinds of weather the level has loaded and switches to one. The New Game Plus tab turns on eight of the game's New Game Plus options in any run. The Markers tab puts markers on screen for enemies, friends, loot, your objective and the places on your map.
 - Visuals: Field Of View past the game's limit, Hide HUD, Hide Hands And Gun and Photo Mode Range. Lamp Brightness and Lens Flares. Marks Last Longer and White World.
 - Settings: Layout, menu size and side, opacity, the open key and the controller options. Windowed. Turn Everything Off.
 
 Most rows are switches, and turning one off puts the game back. Some rows are one-off actions. Rows that are on stay on through loads and game restarts. Game Speed always starts at normal. Saved positions are kept for good, five for each level.
 
 Rows that touch the game stay locked until a save is loaded.
+
+Starting a chapter leaves the one you're in, and the game's next autosave replaces an old one. Make a quick save first if you want to come back. Most New Game Plus options take hold when a level loads. They don't work in the two DLC stories.
 
 Windowed starts the game in a window. The Enhanced Edition has no windowed option of its own and puts fullscreen back on at every start, so this is the only way to get it. It takes effect the next time the game starts.
 

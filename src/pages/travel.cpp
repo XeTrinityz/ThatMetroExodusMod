@@ -13,6 +13,7 @@
 #include <vector>
 #include <windows.h>
 
+#include "game/chapters.h"
 #include "game/cheats.h"
 #include "game/engine.h"
 #include "game/frame.h"
@@ -317,6 +318,44 @@ namespace tmem::pages
                 ListPlaces(list);
             });
         }
+
+        void AddChapters(Page& page)
+        {
+            auto* list = Make<Browser>("travel.chapters", "Chapters", "Starts a chapter of the story.");
+            list->categories = {{"Chapters", "book", "amber"}};
+            list->columns = {{"Chapter", "", [](float number) { return std::format("{:.0f}", number); }}};
+            list->primary = {"Start",
+                [](const browse::Entry& entry, int) -> browse::Outcome {
+                    if (!game::chapters::Start(game::chapters::All()[entry.key]))
+                        return {"Can't right now.", true};
+                    return {entry.name};
+                },
+                1, "Leaves this chapter now. The next autosave replaces an old one.", "From its beginning."};
+            AddBrowser(page, "Chapters", list);
+            // In story order.
+            if (list->sort)
+                list->sort->Pick(2);
+            locks::Gameplay(list, {"console", "string pool"});
+            locks::Console(list, {"change_map"});
+
+            ticker::WhileMenuOpen([list, last = std::string("none")]() mutable {
+                const std::string level = game::LevelName();
+                if (!list->Listed() || level == last)
+                    return;
+                last = level;
+                std::vector<browse::Entry> entries;
+                for (const auto& chapter : game::chapters::All())
+                {
+                    browse::Entry entry;
+                    entry.key = entries.size();
+                    entry.name = chapter.name;
+                    entry.detail = level == chapter.level ? "You're here" : "";
+                    entry.values[0] = static_cast<float>(entries.size() + 1);
+                    entries.push_back(std::move(entry));
+                }
+                list->Set(std::move(entries));
+            });
+        }
     }
 
     void AddTravel()
@@ -414,6 +453,7 @@ namespace tmem::pages
         Add(tab, "Saved Positions", {slot, save, toSlot, back}).Look("bookmark", "purple");
 
         AddPlaces(page);
+        AddChapters(page);
         LoadSpots();
 
         Mirror("Travel fall guard", game::cheats::Flag::PlayerGod, fallGuard);

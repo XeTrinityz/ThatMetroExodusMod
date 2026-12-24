@@ -20,6 +20,7 @@
 #include "game/frame.h"
 #include "game/lights.h"
 #include "game/map.h"
+#include "game/newgameplus.h"
 #include "game/travel.h"
 #include "game/weather.h"
 #include "game/world.h"
@@ -321,6 +322,32 @@ namespace tmem::pages
             });
         }
 
+        void AddNewGamePlus(Page& page)
+        {
+            using Option = game::newgameplus::Option;
+            auto& tab = AddTab(page, "New Game Plus");
+            const auto option = [](const char* id, const char* label, const char* help, Option which) {
+                auto* row = Switch(id, label, help, {"new game plus options"});
+                row->tick = [which] { game::newgameplus::Set(which, true); };
+                row->restore = [which] { game::newgameplus::Set(which, false); };
+                return row;
+            };
+            Add(tab, "Enemies",
+                {
+                    option("world.plus.armored", "Armored Enemies", "Human enemies wear better armor.", Option::ArmoredEnemies),
+                    option("world.plus.grenadiers", "Grenadiers", "Human enemies throw more grenades.", Option::Grenadiers),
+                    option("world.plus.sneaky", "Sneaky Combat", "Human enemies fight sneakier.", Option::SneakyCombat),
+                    option("world.plus.tough", "Tough Creatures", "Creatures have thicker hides.", Option::ToughCreatures),
+                }).Look("skull", "rose");
+            Add(tab, "World",
+                {
+                    option("world.plus.radiation", "Radiation Mode", "More places are radioactive.", Option::Radiation),
+                    option("world.plus.bad_weather", "Bad Weather", "Bad weather comes more often.", Option::BadWeather),
+                    option("world.plus.real_time", "Real Time Weather", "A day lasts 24 real hours.", Option::RealTimeWeather),
+                    option("world.plus.backpack", "Backpack Limit", "Craft supplies at a workbench only.", Option::BackpackLimit),
+                }).Look("globe", "amber");
+        }
+
         void AddMarkers(Page& page)
         {
             auto& tab = AddTab(page, "Markers");
@@ -426,6 +453,7 @@ namespace tmem::pages
             }).Look("flame", "amber");
 
         AddWeather(page);
+        AddNewGamePlus(page);
         AddMarkers(page);
     }
 }
