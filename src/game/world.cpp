@@ -13,6 +13,7 @@
 #include "xt/core/scan.h"
 #include "game/engine.h"
 #include "game/entities.h"
+#include "game/guns.h"
 #include "game/player.h"
 #include "game/weapons.h"
 
@@ -284,7 +285,10 @@ namespace tmem::game::world
         for (const auto& each : free)
         {
             if (each.weapon)
-                search.found.push_back({each.seen, WeaponLabel(each.name)});
+            {
+                const char* label = guns::Label(each.seen.entity);
+                search.found.push_back({each.seen, label ? label : WeaponLabel(each.name)});
+            }
             else if (const char* kind = each.name ? LootKind(each.name) : nullptr)
             {
                 if (kind == SuppliesKind && Field<std::uint8_t>(each.seen.entity, PileOpened) != 0 &&

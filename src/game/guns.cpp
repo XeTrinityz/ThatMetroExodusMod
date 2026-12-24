@@ -134,6 +134,12 @@ namespace tmem::game::guns
         Usable();
     }
 
+    const char* Label(std::uintptr_t gun)
+    {
+        const Kind* kind = KindOf(gun);
+        return kind ? kind->label : nullptr;
+    }
+
     std::optional<std::vector<Found>> InLevel()
     {
         static world::Search<world::Gun> search;

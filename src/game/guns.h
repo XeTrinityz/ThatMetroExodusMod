@@ -20,6 +20,9 @@ namespace tmem::game::guns
     // Finds the game's copy and take. On the start thread.
     void Install();
 
+    // Game thread, with the registry let go. A gun's name in the menu, or nothing for a gun that isn't a known base gun.
+    const char* Label(std::uintptr_t gun);
+
     // Game thread, every frame while the guns are wanted. One gun of each base kind in the level that the player isn't
     // carrying, sorted by label. A loose one is picked over one someone holds, then the nearest. The search takes many
     // frames, and there's nothing until it's done.
