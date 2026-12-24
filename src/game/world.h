@@ -22,6 +22,8 @@ namespace tmem::game::world
     // Moves the clock on to the next time it's that hour, with the call the level scripts set the time with. False
     // without a level or when the call wasn't found.
     bool SetTimeOfDay(float hour);
+    // Holds how fast the day goes by, as a multiple of the level's own. 0 stops the clock and 1 hands it back.
+    void SetDaySpeed(float scale);
     // Which way the camera looks, x y z, as of the last frame drawn. Null if it wasn't found.
     const float* CameraForward();
 

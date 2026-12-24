@@ -14,6 +14,7 @@
 #include "game/engine.h"
 #include "game/entities.h"
 #include "game/guns.h"
+#include "game/held.h"
 #include "game/player.h"
 #include "game/weapons.h"
 
@@ -31,6 +32,8 @@ namespace tmem::game::world
         constexpr std::ptrdiff_t ClockNow = 0x38;
         constexpr std::ptrdiff_t ClockDayStart = 0x48;
         constexpr std::ptrdiff_t ClockDayEnd = 0x50;
+        // How many game seconds go by in a real one. The level sets it when it loads.
+        constexpr std::ptrdiff_t ClockSpeed = 0x58;
         // Sets the clock and tells everything in the level that follows it. The script action that sets the time
         // calls it.
         constexpr const char* SetTimePattern =
@@ -142,6 +145,17 @@ namespace tmem::game::world
         xt::log::Info("world: clock {} of a day {} long, set to {}", clock->now, clock->day, time);
         set(clock->at, time);
         return true;
+    }
+
+    void SetDaySpeed(float scale)
+    {
+        static Held<float> held;
+        const auto game = Game();
+        float* speed = game ? &Field<float>(game + GameClock, ClockSpeed) : nullptr;
+        if (scale == 1.0f)
+            held.Release(speed);
+        else
+            held.Scale(speed, scale);
     }
 
     float* SpeedFactor()

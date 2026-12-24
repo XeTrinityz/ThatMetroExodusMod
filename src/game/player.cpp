@@ -206,6 +206,25 @@ namespace tmem::game::player
             return item ? item + entities::ItemPart : 0;
         }
 
+        // Karma is a list of what was given so far, 8 bytes each: the points, then a string pool handle that says what for.
+        // The adder is (entity, points, &reason), and its pattern holds the list's offset.
+        constexpr const char* AddKarmaPattern =
+            "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 30 48 8D 99 68 36 00 00 8B FA 0F B7 53 0A";
+        constexpr std::ptrdiff_t EntityKarma = 0x3668;
+        constexpr std::ptrdiff_t EntityKarmaCount = EntityKarma + 0xA;
+        struct KarmaPoints
+        {
+            std::int32_t points;
+            std::uint32_t reason;
+        };
+        using AddKarmaFn = void(__fastcall*)(std::uintptr_t entity, int points, const std::uint32_t* reason);
+
+        AddKarmaFn KarmaAdder()
+        {
+            static const auto add = reinterpret_cast<AddKarmaFn>(Need("karma", AddKarmaPattern, "karma can't be read or changed"));
+            return add;
+        }
+
         float* FieldOf(std::uintptr_t object, std::ptrdiff_t offset)
         {
             return object ? &Field<float>(object, offset) : nullptr;
@@ -259,6 +278,7 @@ namespace tmem::game::player
         xt::hooks::CreateAt("stamina drain", DrainPattern, &DrainDetour, &originalDrain, Loss);
         xt::hooks::CreateAt("script move speeds", MoveTargetsPattern, &MoveTargetsDetour, &originalMoveTargets, Loss);
         xt::hooks::CreateAt("script allowed moves", MoveAllowActionPattern, &MoveAllowActionDetour, &originalMoveAllowAction, Loss);
+        KarmaAdder();
     }
 
     void SetInfiniteStamina(bool on)
@@ -317,6 +337,31 @@ namespace tmem::game::player
     float* MaskCondition()
     {
         return FieldOf(Typed(Slot::GasMask, SlotMaskCall), entities::Health);
+    }
+
+    std::optional<int> Karma()
+    {
+        const auto entity = Entity();
+        if (!entity || !KarmaAdder())
+            return std::nullopt;
+        const auto* list = Field<const KarmaPoints*>(entity, EntityKarma);
+        const auto count = Field<std::uint16_t>(entity, EntityKarmaCount);
+        int total = 0;
+        for (std::uint16_t i = 0; list && i < count; ++i)
+            total += list[i].points;
+        return total;
+    }
+
+    bool AddKarma(int points)
+    {
+        const auto entity = Entity();
+        const auto add = KarmaAdder();
+        if (!entity || !add)
+            return false;
+        const std::uint32_t reason = 0;
+        add(entity, points, &reason);
+        xt::log::Info("player: karma {:+}, now {}", points, Karma().value_or(0));
+        return true;
     }
 
     std::optional<int> Count(Slot slot)

@@ -35,6 +35,9 @@ namespace tmem::game::weapons
     // Any thread. How many times more damage the player does. 1 is normal.
     void SetDamageScale(float scale);
 
+    // Any thread. How many times more damage the player takes, from anything. 1 is normal.
+    void SetDamageTakenScale(float scale);
+
     // Whether an entity takes hits the way people do. The creatures built on people, like the monsters, do too. Safe on
     // any entity and under the registry's lock, as it only reads.
     bool IsCreature(std::uintptr_t entity);

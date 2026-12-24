@@ -13,6 +13,9 @@ namespace tmem::pages
     void AddItems();
     void AddTravel();
     void AddWorld();
+    void AddVisuals();
+    // Any thread. Whether Hide HUD is on, which hides the markers too.
+    bool HudHidden();
 
     // The mod's own card on the kit's Settings page.
     void AddSettings(xt::catalog::Page& settings);

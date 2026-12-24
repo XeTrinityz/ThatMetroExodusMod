@@ -78,6 +78,12 @@ namespace tmem::game::player
     // The gas mask's condition, 0 to 1, or null without a mask.
     float* MaskCondition();
 
+    // The hidden karma that decides the ending: every point the story gave or took so far, added up. Nothing without a
+    // player or when the call that adds to it wasn't found.
+    std::optional<int> Karma();
+    // Gives or takes points the way the level scripts do. The save keeps them.
+    bool AddKarma(int points);
+
     // How many of a counted item are carried. Spare filters count seconds of filter, not filters.
     std::optional<int> Count(Slot slot);
     bool SetCount(Slot slot, int count);

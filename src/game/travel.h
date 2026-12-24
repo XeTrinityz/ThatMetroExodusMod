@@ -30,4 +30,8 @@ namespace tmem::game::travel
     // 36 metres, or nothing. It can come back empty when it lands in the middle of a physics step, so ask again on a later
     // frame before giving up.
     std::optional<Landing> LandingNear(float x, float z);
+
+    // The ground at or under the first thing in the way along `forward` from the player's eyes, up to `reach` metres off,
+    // or nothing when there's none or no room to stand on it. It can miss in a physics step the same way.
+    std::optional<Landing> LandingAhead(const float* forward, float reach);
 }

@@ -118,6 +118,7 @@ namespace tmem::game::weapons
         DamageApplyFn originalNpcDamageApply = nullptr;
         DamageApplyFn originalBareDamageApply = nullptr;
         std::atomic<float> damageScale = 1.0f;
+        std::atomic<float> damageTakenScale = 1.0f;
 
         // Anything can cause a hit, a grenade or fire too, so the object is compared as is, never called into.
         bool CausedByPlayer(std::uintptr_t hit)
@@ -135,8 +136,11 @@ namespace tmem::game::weapons
         std::uint64_t __fastcall DamageApplyDetour(std::uintptr_t part, std::uintptr_t hit, float* health, std::uintptr_t extra)
         {
             xt::hooks::Guard guard;
-            const float scale = damageScale;
-            if (scale == 1.0f || !CausedByPlayer(hit) || OnPlayer(health))
+            const float dealt = damageScale, taken = damageTakenScale;
+            if (dealt == 1.0f && taken == 1.0f)
+                return (*Original)(part, hit, health, extra);
+            const float scale = OnPlayer(health) ? taken : dealt != 1.0f && CausedByPlayer(hit) ? dealt : 1.0f;
+            if (scale == 1.0f)
                 return (*Original)(part, hit, health, extra);
             float& amount = Field<float>(hit, HitAmount);
             const float original = amount;
@@ -279,6 +283,11 @@ namespace tmem::game::weapons
     void SetDamageScale(float scale)
     {
         damageScale = scale;
+    }
+
+    void SetDamageTakenScale(float scale)
+    {
+        damageTakenScale = scale;
     }
 
     bool IsCreature(std::uintptr_t entity)

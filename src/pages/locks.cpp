@@ -1,10 +1,13 @@
 #include "pages/locks.h"
 
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <deque>
 #include <string>
 #include <vector>
 
+#include "game/console.h"
 #include "game/player.h"
 #include "xt/core/log.h"
 #include "xt/core/scan.h"
@@ -18,8 +21,12 @@ namespace tmem::pages::locks
         {
             const xt::Feature* row = nullptr;
             std::vector<const char*> needs;
+            std::vector<const char*> console;
             // Set once on the start thread, read by the menu.
             std::atomic<bool> absent = false;
+            // Set on the game thread, read by the menu. Goes away if the console gets the name after all.
+            std::atomic<bool> consoleAbsent = false;
+            bool consoleFound = false;
         };
 
         // A deque, so the blocks can keep pointers into it. Filled before the first frame.
@@ -29,7 +36,7 @@ namespace tmem::pages::locks
 
         std::string Reason(const Lock& lock)
         {
-            if (lock.absent.load(std::memory_order_relaxed))
+            if (lock.absent.load(std::memory_order_relaxed) || lock.consoleAbsent.load(std::memory_order_relaxed))
                 return "Not in this game version. Check for an update.";
             if (hookFailed.load(std::memory_order_relaxed))
                 return "Game hook failed. Check the log.";
@@ -49,6 +56,31 @@ namespace tmem::pages::locks
             std::string why = Reason(lock);
             return why.empty() && before ? before() : why;
         };
+    }
+
+    void Console(const xt::Feature* row, Needs names)
+    {
+        if (const auto lock = std::ranges::find(rows, row, &Lock::row); lock != rows.end())
+            lock->console = names;
+    }
+
+    namespace
+    {
+        void CheckConsole()
+        {
+            for (Lock& lock : rows)
+            {
+                if (lock.absent || lock.consoleFound)
+                    continue;
+                const auto missing = std::ranges::find_if_not(lock.console, &game::console::Has);
+                lock.consoleFound = missing == lock.console.end();
+                const bool was = lock.consoleAbsent.exchange(!lock.consoleFound);
+                if (!was && !lock.consoleFound)
+                    xt::log::Warn("feature {} locked: the console has no {}", lock.row->Id(), *missing);
+                else if (was && lock.consoleFound)
+                    xt::log::Info("feature {} unlocked", lock.row->Id());
+            }
+        }
     }
 
     void Check(bool hooked)
@@ -79,6 +111,12 @@ namespace tmem::pages::locks
     void Refresh()
     {
         const bool now = game::player::Entity() != 0;
+        static std::chrono::steady_clock::time_point checked;
+        if (const auto time = std::chrono::steady_clock::now(); now && time - checked >= std::chrono::seconds(1))
+        {
+            checked = time;
+            CheckConsole();
+        }
         if (now != loaded.exchange(now))
             xt::log::Info("save {}", now ? "loaded" : "gone");
     }

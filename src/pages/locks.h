@@ -17,6 +17,10 @@ namespace tmem::pages::locks
     // Sets the row's block.
     void Gameplay(xt::Feature* row, Needs needs = {});
 
+    // Adds console settings or commands to what a row with a lock needs. They're looked for once a save is loaded, and
+    // again until they're there, as the game adds some late.
+    void Console(const xt::Feature* row, Needs names);
+
     // Start thread, once everything was looked for. Locks the rows whose needs weren't found.
     void Check(bool hooked);
 

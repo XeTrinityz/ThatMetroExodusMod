@@ -78,6 +78,8 @@ namespace tmem::game::travel
             bool solid = false;
             std::uint32_t group = 0;
             const void* shape = nullptr;
+            // How far along the ray.
+            float distance = 0;
         };
 
         // A PxRaycastBuffer that keeps every surface under x z. PhysX hands it the hits in batches whenever its buffer
@@ -85,7 +87,10 @@ namespace tmem::game::travel
         class RayBuffer
         {
         public:
-            RayBuffer(float x, float z) : x(x), z(z) {}
+            // Keeps only what's on the vertical line through x z.
+            RayBuffer(float x, float z) : column(true), x(x), z(z) {}
+            // Keeps everything along the ray.
+            RayBuffer() = default;
 
             virtual bool ProcessTouches(const RayHit* hits, std::uint32_t count)
             {
@@ -99,13 +104,15 @@ namespace tmem::game::travel
             void Consider(const RayHit& hit)
             {
                 // The big volumes the ray starts inside report themselves at its start.
-                if (hit.distance <= 0.05f || std::abs(hit.position[0] - x) > 1.0f || std::abs(hit.position[2] - z) > 1.0f || !hit.shape)
+                if (hit.distance <= 0.05f || !hit.shape)
+                    return;
+                if (column && (std::abs(hit.position[0] - x) > 1.0f || std::abs(hit.position[2] - z) > 1.0f))
                     return;
                 alignas(16) std::uint32_t data[4] = {};
                 const auto* filterData =
                     Call<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(hit.shape), ShapeQueryFilterCall, static_cast<std::uint32_t*>(data));
                 if (filterData)
-                    surfaces.push_back({hit.position[1], !(filterData[3] & VolumeFlag), filterData[3], hit.shape});
+                    surfaces.push_back({hit.position[1], !(filterData[3] & VolumeFlag), filterData[3], hit.shape, hit.distance});
             }
 
             RayHit block;
@@ -115,8 +122,9 @@ namespace tmem::game::travel
             std::uint32_t touchCount = 0;
 
             // Past PhysX's view of the class.
-            float x;
-            float z;
+            bool column = false;
+            float x = 0;
+            float z = 0;
             std::vector<Surface> surfaces;
         };
 
@@ -213,19 +221,13 @@ namespace tmem::game::travel
 
     namespace
     {
-        // Every surface on the vertical line through x z, as a ray going down or up meets them, or nothing when the query
-        // faulted. Down finds the tops of things and up their undersides. The physics step runs on other threads, and a
-        // query that lands in the middle of it faults or comes back empty.
-        std::optional<std::vector<Surface>> SurfacesAt(float x, float z, bool down, std::uint16_t kinds)
+        // Fills the buffer with everything along a ray. False when the query faulted. The physics step runs on other
+        // threads, and a query that lands in the middle of it faults or comes back empty.
+        bool Cast(const float* origin, const float* direction, float length, std::uint16_t kinds, RayBuffer& hits)
         {
             const auto scene = Scene();
-            // The level's own height range says how long the ray has to be.
-            const float* bounds = map::Bounds();
-            if (!scene || !bounds)
-                return std::nullopt;
-            const float top = bounds[4] + 50.0f, bottom = bounds[1] - 100.0f;
-            const float origin[3] = {x, down ? top : bottom, z};
-            const float direction[3] = {0.0f, down ? -1.0f : 1.0f, 0.0f};
+            if (!scene)
+                return false;
             // Every hit along the ray as a touch, not just the first: the whole area sits inside a big volume the ray
             // starts in.
             QueryFilter filter;
@@ -233,19 +235,47 @@ namespace tmem::game::travel
             // Position, normal and distance.
             const std::uint16_t hitFlags = 1 | 2 | 4;
             RayHit touches[MaxTouches];
-            RayBuffer hits(x, z);
             hits.touches = touches;
             hits.maxTouches = MaxTouches;
             const auto raycast = *reinterpret_cast<const RaycastFn*>(Field<std::uintptr_t>(scene, 0) + SceneRaycast);
             Call<void>(scene, SceneLockRead, static_cast<const char*>(nullptr), std::uint32_t{0});
             unsigned long fault = 0;
-            const bool answered = GuardedRaycast(raycast, scene, origin, direction, top - bottom, &hits, &hitFlags, &filter, fault);
+            const bool answered = GuardedRaycast(raycast, scene, origin, direction, length, &hits, &hitFlags, &filter, fault);
             Call<void>(scene, SceneUnlockRead);
             if (!answered && fault)
-                return std::nullopt;
+                return false;
             // What's left in the buffer after the last batch.
             for (std::uint32_t i = 0; i < std::min(hits.touchCount, MaxTouches); ++i)
                 hits.Consider(touches[i]);
+            hits.touches = nullptr;
+            return true;
+        }
+
+        // How high and how low a vertical ray goes.
+        struct Heights
+        {
+            float top;
+            float bottom;
+        };
+
+        // The level's own height range with room to spare, or nothing on a level without one.
+        std::optional<Heights> LevelHeights()
+        {
+            const float* bounds = map::Bounds();
+            if (!bounds)
+                return std::nullopt;
+            return Heights{bounds[4] + 50.0f, bounds[1] - 100.0f};
+        }
+
+        // Every surface on the vertical line through x z, as a ray going down or up meets them, or nothing when the query
+        // faulted. Down finds the tops of things and up their undersides.
+        std::optional<std::vector<Surface>> SurfacesAt(float x, float z, bool down, std::uint16_t kinds, const Heights& heights)
+        {
+            const float origin[3] = {x, down ? heights.top : heights.bottom, z};
+            const float direction[3] = {0.0f, down ? -1.0f : 1.0f, 0.0f};
+            RayBuffer hits(x, z);
+            if (!Cast(origin, direction, heights.top - heights.bottom, kinds, hits))
+                return std::nullopt;
             std::sort(hits.surfaces.begin(), hits.surfaces.end(), [](const Surface& a, const Surface& b) { return a.y > b.y; });
             return std::move(hits.surfaces);
         }
@@ -257,12 +287,14 @@ namespace tmem::game::travel
             std::vector<Surface> undersides;
         };
 
-        std::optional<Column> ColumnAt(float x, float z)
+        std::optional<Column> ColumnAt(float x, float z, std::optional<Heights> heights = LevelHeights())
         {
+            if (!heights)
+                return std::nullopt;
             // Static shapes only: moving ones include the player's own body, and they're what the physics step is busy
             // changing.
-            auto tops = SurfacesAt(x, z, true, QueryStatic);
-            auto undersides = tops ? SurfacesAt(x, z, false, QueryStatic) : std::nullopt;
+            auto tops = SurfacesAt(x, z, true, QueryStatic, *heights);
+            auto undersides = tops ? SurfacesAt(x, z, false, QueryStatic, *heights) : std::nullopt;
             if (!tops || !undersides)
                 return std::nullopt;
             return Column{std::move(*tops), std::move(*undersides)};
@@ -372,5 +404,40 @@ namespace tmem::game::travel
         xt::log::Info("travel: tops on the mark:{}", Described(under->tops));
         xt::log::Info("travel: undersides on the mark:{}", Described(under->undersides));
         return Landing{x, top->y, z};
+    }
+
+    std::optional<Landing> LandingAhead(const float* forward, float reach)
+    {
+        // Eye height, how far to stop short of a wall, and how far down the ground may be.
+        constexpr float Eyes = 1.6f, Short = 0.7f, Drop = 60.0f;
+        const float* here = Position();
+        if (!here)
+            return std::nullopt;
+        const float eyes[3] = {here[0], here[1] + Eyes, here[2]};
+        RayBuffer ahead;
+        if (!Cast(eyes, forward, reach, QueryStatic, ahead))
+            return std::nullopt;
+        // An invisible wall stops you too, as past it is where you aren't meant to be.
+        const Surface* first = nullptr;
+        for (const auto& each : ahead.surfaces)
+            if (BlocksPlayer(each) && (!first || each.distance < first->distance))
+                first = &each;
+        if (!first)
+            return std::nullopt;
+        const float along = std::max(first->distance - Short, 0.0f);
+        const float x = eyes[0] + forward[0] * along, y = eyes[1] + forward[1] * along, z = eyes[2] + forward[2] * along;
+        // Only the ground under the spot itself, so looking into a room doesn't end on its roof.
+        const auto under = ColumnAt(x, z, Heights{y + BodyHeight, y - Drop});
+        if (!under)
+            return std::nullopt;
+        for (const auto& floor : under->tops)
+        {
+            if (!floor.solid || floor.y > y + StepHeight)
+                continue;
+            if (Blocked(*under, floor.y, StepHeight))
+                return std::nullopt;
+            return Landing{x, floor.y, z};
+        }
+        return std::nullopt;
     }
 }

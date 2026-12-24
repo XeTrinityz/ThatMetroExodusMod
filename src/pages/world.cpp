@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -18,9 +21,12 @@
 #include "game/lights.h"
 #include "game/map.h"
 #include "game/travel.h"
+#include "game/weather.h"
 #include "game/world.h"
 #include "pages/rows.h"
 #include "xt/core/log.h"
+#include "xt/features/browser.h"
+#include "xt/features/ticker.h"
 #include "xt/ui/markers.h"
 
 namespace tmem::pages
@@ -107,7 +113,7 @@ namespace tmem::pages
         };
 
         // Keeps one kind of creature marked: searches the entities a part at a time and follows the ones found every frame.
-        void MarkCreatures(const char* kind, const std::atomic<bool>& on, bool enemies, std::uint32_t colour, Marked& marked)
+        void MarkCreatures(const char* kind, bool on, bool enemies, std::uint32_t colour, Marked& marked)
         {
             auto& seen = marked.seen;
             auto& full = marked.fullHealth;
@@ -158,7 +164,7 @@ namespace tmem::pages
             static std::vector<game::world::Loot> loot;
             static bool shown = false;
             static ULONGLONG nextLabels = 0;
-            if (!markLoot)
+            if (!markLoot || HudHidden())
             {
                 if (shown)
                     markers::Set("loot", {});
@@ -193,19 +199,20 @@ namespace tmem::pages
         {
             static bool shownObjective = false, shownPlaces = false;
             static ULONGLONG next = 0;
-            if (!markObjective && shownObjective)
+            const bool objectiveOn = markObjective && !HudHidden(), placesOn = markPlaces && !HudHidden();
+            if (!objectiveOn && shownObjective)
                 markers::Set("objective", {});
-            if (!markPlaces && shownPlaces)
+            if (!placesOn && shownPlaces)
                 markers::Set("places", {});
-            shownObjective = shownObjective && markObjective;
-            shownPlaces = shownPlaces && markPlaces;
+            shownObjective = shownObjective && objectiveOn;
+            shownPlaces = shownPlaces && placesOn;
             const ULONGLONG now = GetTickCount64();
             const float* here = game::travel::Position();
-            if ((!markObjective && !markPlaces) || now < next || !here)
+            if ((!objectiveOn && !placesOn) || now < next || !here)
                 return;
             next = now + MapSearchMs;
             const auto places = game::map::Places(true);
-            if (markObjective)
+            if (objectiveOn)
             {
                 std::vector<markers::Marker> found;
                 if (const auto objective = game::map::Objective(places))
@@ -213,7 +220,7 @@ namespace tmem::pages
                 markers::Set("objective", std::move(found));
                 shownObjective = true;
             }
-            if (markPlaces)
+            if (placesOn)
             {
                 std::vector<markers::Marker> found;
                 // The main objective's mark is Mark Objective's. Side tasks, like a teddy to find, stay.
@@ -255,6 +262,65 @@ namespace tmem::pages
             return Done(std::format("{} {}.", changed, on ? "lit" : "put out"));
         }
 
+        // Part of a preset's name the way the list shows it, like "Desert 0" for desert_0.
+        std::string WeatherLabel(std::string text)
+        {
+            std::ranges::replace(text, '_', ' ');
+            if (!text.empty())
+                text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+            return text;
+        }
+
+        void AddWeather(Page& page)
+        {
+            // By their entry's key. Game thread only.
+            static std::unordered_map<std::uint64_t, std::string> names;
+            auto* list = Make<Browser>("world.weather", "Weather", "The kinds of weather loaded right now.");
+            list->categories = {{"Weather", "cloud", "blue"}};
+            list->primary = {"Set",
+                [](const browse::Entry& entry, int) -> browse::Outcome {
+                    const auto found = names.find(entry.key);
+                    if (found == names.end() || !game::weather::Set(found->second))
+                        return {"Can't right now.", true};
+                    return {entry.name};
+                },
+                1, "", "Blends over. The level can change it."};
+            AddBrowser(page, "Weather", list);
+            locks::Gameplay(list, {"console", "string pool"});
+            locks::Console(list, {"weather"});
+
+            ticker::WhileMenuOpen([list, last = std::chrono::steady_clock::time_point{}]() mutable {
+                const auto now = std::chrono::steady_clock::now();
+                if (!list->Listed() || now - last < std::chrono::seconds(1) || !list->Blocked().empty())
+                    return;
+                last = now;
+                names.clear();
+                std::vector<browse::Entry> entries;
+                auto presets = game::weather::Presets();
+                // Names are like m3\desert\desert_0, with the chapter's folder before the last part.
+                const auto folder = [](const game::weather::Preset& preset) {
+                    const auto end = preset.name.rfind('\\');
+                    return end == std::string::npos ? std::string() : preset.name.substr(0, end);
+                };
+                // The chapter whose weather is on comes first.
+                if (const auto current = std::ranges::find_if(presets, &game::weather::Preset::current); current != presets.end())
+                    std::ranges::stable_partition(presets, [&, here = folder(*current)](const auto& each) { return folder(each) == here; });
+                for (auto& preset : presets)
+                {
+                    const std::string chapter = folder(preset);
+                    browse::Entry entry;
+                    entry.key = std::hash<std::string>{}(preset.name);
+                    entry.name = WeatherLabel(preset.name.substr(chapter.empty() ? 0 : chapter.size() + 1));
+                    entry.group = WeatherLabel(chapter.substr(chapter.rfind('\\') + 1));
+                    entry.detail = preset.current ? "On now" : "";
+                    entry.about = "Name: " + preset.name;
+                    names[entry.key] = std::move(preset.name);
+                    entries.push_back(std::move(entry));
+                }
+                list->Set(std::move(entries));
+            });
+        }
+
         void AddMarkers(Page& page)
         {
             auto& tab = AddTab(page, "Markers");
@@ -289,11 +355,11 @@ namespace tmem::pages
             markers::SetProjector(&game::world::Project);
             game::frame::Every("Mark Enemies", [] {
                 static Marked marked;
-                MarkCreatures("enemies", markEnemies, true, EnemyColour, marked);
+                MarkCreatures("enemies", markEnemies && !HudHidden(), true, EnemyColour, marked);
             });
             game::frame::Every("Mark Friends", [] {
                 static Marked marked;
-                MarkCreatures("friends", markFriends, false, FriendColour, marked);
+                MarkCreatures("friends", markFriends && !HudHidden(), false, FriendColour, marked);
             });
             game::frame::Every("Mark Loot", MarkLoot);
             game::frame::Every("Mark Map", MarkMap);
@@ -314,6 +380,9 @@ namespace tmem::pages
             if (float* factor = game::world::SpeedFactor())
                 *factor = 1.0f;
         };
+        auto* daySpeed = Scale("world.time.day_speed", "Day Speed", "0x stops the clock at this hour.", 0.0f, 20.0f, 0.5f,
+            {"cgame::on_frame"});
+        Bind(daySpeed, &game::world::SetDaySpeed);
         auto* hour = Make<Slider>("world.time.hour", "Hour", "The hour Set Time Of Day moves to.", 0.0f, 23.5f, 0.5f, 12.0f, "");
         hour->text = ClockText;
         hour->parse = ClockHour;
@@ -323,7 +392,7 @@ namespace tmem::pages
             const auto now = game::world::TimeOfDay();
             return now ? ClockText(*now) : std::string();
         };
-        Add(tab, "Time", {gameSpeed, hour, setTime}).Look("clock", "blue");
+        Add(tab, "Time", {gameSpeed, daySpeed, hour, setTime}).Look("clock", "blue");
 
         game::frame::Every("Game Speed", [] {
             // Only writes while it's off normal, plus once on the way back, so the engine's own resets stand.
@@ -356,6 +425,7 @@ namespace tmem::pages
                     [] { return SetLights(false); }, lamps),
             }).Look("flame", "amber");
 
+        AddWeather(page);
         AddMarkers(page);
     }
 }

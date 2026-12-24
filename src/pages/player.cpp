@@ -7,6 +7,7 @@
 #include "game/cheats.h"
 #include "game/frame.h"
 #include "game/player.h"
+#include "game/weapons.h"
 #include "pages/rows.h"
 #include "xt/core/log.h"
 
@@ -42,6 +43,19 @@ namespace tmem::pages
         {
             return value ? std::format("{:.0f}%", *value * 100.0f) : std::string();
         }
+
+        xt::Button* KarmaButton(const char* id, const char* label, const char* help, int points)
+        {
+            auto* row = Act(id, label, help,
+                [points] {
+                    if (!game::player::AddKarma(points))
+                        return Failed("Can't right now.");
+                    return Done(std::format("Karma is {}.", game::player::Karma().value_or(0)));
+                },
+                {"karma"});
+            row->confirm = "Karma decides the ending, and this stays in your save.";
+            return row;
+        }
     }
 
     void AddPlayer()
@@ -74,7 +88,10 @@ namespace tmem::pages
             return Done();
         });
         heal->read = [] { return Percent(game::player::Health()); };
-        Add(tab, "Survival", {godRow, holdFireRow, stamina, battery, heal}).Look("heart", "rose");
+        auto* taken = Scale("player.survival.damage_taken", "Damage Taken", "How hard everything hits you.", 0.25f, 5.0f, 0.25f,
+            {"damage apply", "npc damage apply", "bare damage apply"});
+        Bind(taken, &game::weapons::SetDamageTakenScale);
+        Add(tab, "Survival", {godRow, holdFireRow, taken, stamina, battery, heal}).Look("heart", "rose");
 
         auto* filter = Switch("player.mask.filter", "Filter Lasts Forever", "Your gas mask filter never runs down.", {"cheat flags"});
         Follow(filter, endlessFilter);
@@ -104,6 +121,18 @@ namespace tmem::pages
             game::player::SetJumpHeight(1.0f);
         };
         Add(tab, "Movement", {run, jump}).Look("footsteps", "blue");
+
+        auto* karma = Make<xt::Readout>("player.karma.now", "Karma", "The game hides it. It decides the end.", [] {
+            const auto points = game::player::Karma();
+            return points ? std::format("{}", *points) : std::string();
+        });
+        locks::Gameplay(karma, {"karma"});
+        Add(tab, "Karma",
+            {
+                karma,
+                KarmaButton("player.karma.good", "Add Karma", "One point toward the good ending.", 1),
+                KarmaButton("player.karma.bad", "Remove Karma", "One point toward the bad ending.", -1),
+            }).Look("star", "purple");
 
         // Both checks, since each covers hits the other doesn't.
         Mirror("God Mode", game::cheats::Flag::PlayerGod, god);

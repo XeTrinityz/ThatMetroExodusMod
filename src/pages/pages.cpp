@@ -9,5 +9,6 @@ namespace tmem::pages
         AddItems();
         AddTravel();
         AddWorld();
+        AddVisuals();
     }
 }

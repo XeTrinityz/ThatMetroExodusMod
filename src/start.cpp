@@ -4,6 +4,7 @@
 
 #include "game/cheats.h"
 #include "game/collectibles.h"
+#include "game/console.h"
 #include "game/engine.h"
 #include "game/entities.h"
 #include "game/guns.h"
@@ -52,6 +53,7 @@ namespace tmem::start
         game::Init();
         game::entities::Install();
         game::cheats::Install();
+        game::console::Install();
         game::resources::Install();
         game::weapons::Install();
         game::player::Install();

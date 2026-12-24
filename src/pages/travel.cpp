@@ -148,6 +148,7 @@ namespace tmem::pages
         constexpr float FlySpeed = 8.0f;
         constexpr float FlySprintSpeed = 32.0f;
         std::atomic<bool> noclip = false;
+        std::atomic<float> flyScale = 1.0f;
         struct Flight
         {
             bool active = false;
@@ -193,7 +194,7 @@ namespace tmem::pages
             const float length = std::sqrt(step[0] * step[0] + step[1] * step[1] + step[2] * step[2]);
             if (length > 0.001f)
             {
-                const float distance = ((moves & held::Sprint) ? FlySprintSpeed : FlySpeed) * seconds / length;
+                const float distance = ((moves & held::Sprint) ? FlySprintSpeed : FlySpeed) * flyScale * seconds / length;
                 for (int i = 0; i < 3; ++i)
                     flight.position[i] += step[i] * distance;
             }
@@ -237,6 +238,30 @@ namespace tmem::pages
             fallGuard = true;
             const Result result = GoTo(position);
             arriving.row->Flash(result.failed || !result.text.empty() ? result.text : arriving.target.label, result.failed);
+        }
+
+        // A jump to where the player looks, asked again for a few frames the same way. Game thread only.
+        constexpr int BlinkFrames = 30;
+        constexpr float BlinkReach = 500.0f;
+        int blinkFramesLeft = 0;
+        Button* blink = nullptr;
+
+        void Blink()
+        {
+            if (blinkFramesLeft <= 0)
+                return;
+            const float* forward = game::world::CameraForward();
+            const auto landing = forward ? game::travel::LandingAhead(forward, BlinkReach) : std::nullopt;
+            if (!landing)
+            {
+                if (--blinkFramesLeft <= 0)
+                    blink->Flash("Nowhere to stand there.", true);
+                return;
+            }
+            blinkFramesLeft = 0;
+            const float position[3] = {landing->x, landing->y + 0.1f, landing->z};
+            const Result result = GoTo(position);
+            blink->Flash(result.text, result.failed);
         }
 
         // What the map shows for this part of the level, every couple of seconds while the list is on screen. Reading
@@ -301,7 +326,16 @@ namespace tmem::pages
 
         auto* fly = Switch("travel.fly.noclip", "Noclip", "Jump up, crouch down, sprint to go fast.", {"camera"});
         Follow(fly, noclip);
-        Add(tab, "Fly", {fly}).Look("move", "cyan");
+        auto* flySpeed = Scale("travel.fly.speed", "Noclip Speed", "How fast Noclip flies.", 0.25f, 5.0f, 0.25f, {"camera"});
+        flySpeed->tick = [flySpeed] { flyScale = flySpeed->Value(); };
+        flySpeed->restore = [] { flyScale = 1.0f; };
+        blink = Act("travel.fly.blink", "Teleport Where You Look", "To the ground you look at, up to 500 m.",
+            [] {
+                blinkFramesLeft = BlinkFrames;
+                return Pending();
+            },
+            {"camera", "physics scene"});
+        Add(tab, "Fly", {fly, flySpeed, blink}).Look("move", "cyan");
 
         // The row flashes how the trip ended, and only exists once it's made.
         static Button* objective = nullptr;
@@ -386,6 +420,7 @@ namespace tmem::pages
         Mirror("Travel fall guard (immortal)", game::cheats::Flag::PlayerImmortal, fallGuard);
         game::frame::Every("Travel to place", Arrive);
         game::frame::Every("Noclip", Fly);
+        game::frame::Every("Teleport where you look", Blink);
         game::frame::Every("Travel fall guard", [] {
             if (fallGuard && GetTickCount64() >= fallGuardUntil)
                 fallGuard = false;
