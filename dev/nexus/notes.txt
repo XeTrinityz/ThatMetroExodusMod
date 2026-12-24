@@ -1,6 +1,9 @@
-## 2.0.3
+## 2.1.0
 
-- Fixed the Gatling missing from the Guns tab and from weapon markers.
-- Gun markers show the same names as the Guns tab.
-- The Flamethrower is gone from the Guns tab, since it's from the Two Colonels DLC.
-- The mod tells you when a new version is out. It asks GitHub once when the game starts and never downloads anything. Turn it off with Check for Updates in Settings, on the About tab.
+- Travel has a Chapters tab. It starts any chapter of the story from its beginning. It leaves the chapter you're in, so make a quick save first if you want to come back.
+- World has a New Game Plus tab. It turns on eight of the game's New Game Plus options in any run: Armored Enemies, Grenadiers, Sneaky Combat, Tough Creatures, Radiation Mode, Bad Weather, Real Time Weather and Backpack Limit. Most of them take hold when a level loads. They don't work in the two DLC stories.
+- World has a Weather tab. It lists the kinds of weather the level has loaded and switches to one.
+- New page, Visuals: Field Of View past the game's limit, Hide HUD, Hide Hands And Gun, Photo Mode Range, Lamp Brightness, Lens Flares, Marks Last Longer and White World.
+- New on the Player page: Damage Taken, and your hidden karma with buttons to add or remove a point. Karma stays in your save.
+- New on the Travel page: Teleport Where You Look and Noclip Speed.
+- New on the World page: Day Speed. At 0x the clock stops.

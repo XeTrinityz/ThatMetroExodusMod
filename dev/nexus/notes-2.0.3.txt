@@ -1,0 +1,6 @@
+## 2.0.3
+
+- Fixed the Gatling missing from the Guns tab and from weapon markers.
+- Gun markers show the same names as the Guns tab.
+- The Flamethrower is gone from the Guns tab, since it's from the Two Colonels DLC.
+- The mod tells you when a new version is out. It asks GitHub once when the game starts and never downloads anything. Turn it off with Check for Updates in Settings, on the About tab.
