@@ -13,8 +13,8 @@ namespace tmem::pages
     Result Added(int count)
     {
         if (count < 0)
-            return Failed("Can't right now.");
-        return Done(count == 0 ? std::string("You have them all.") : std::format("Added {}.", count));
+            return Failed("Can't right now");
+        return Done(count == 0 ? std::string("You have them all") : std::format("Added {}", count));
     }
 
     std::string GameAtOne(float value)

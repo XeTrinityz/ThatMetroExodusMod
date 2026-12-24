@@ -32,7 +32,7 @@ namespace tmem::pages
         std::atomic<bool> unlimitedAmmo = false;
         std::atomic<bool> unlimitedThrowables = false;
 
-        // Damage and One Hit Kills share the one scale the game layer takes.
+        // Damage and One-Hit Kills share the one scale the game layer takes.
         constexpr float OneHitScale = 100.0f;
         std::atomic<float> damageScale = 1.0f;
         std::atomic<bool> oneHitKills = false;
@@ -69,7 +69,7 @@ namespace tmem::pages
             const auto found = std::ranges::find(guns, entry.name, &game::guns::Found::label);
             const auto copy = found != guns.end() ? game::guns::Copy(*found) : std::nullopt;
             if (!copy)
-                return {"That gun is gone.", true};
+                return {"That gun is gone", true};
             taking = {true, *copy, TakeFrames, found->label};
             return Waiting();
         }
@@ -125,9 +125,9 @@ namespace tmem::pages
         {
             const locks::Needs needs = {"shot interval", "entity registry", "entity_clone", "entity ref", "take queue",
                 "post_message", "item usable", "string pool"};
-            auto* list = Make<Browser>("weapons.guns", "Guns", "Only guns in this level can be given.");
+            auto* list = Make<Browser>("weapons.guns", "Guns", "Only guns in this level can be given");
             list->categories = {{"Guns", "rifle", "amber"}};
-            list->primary = {"Give", &Give, 1, "", "A copy with its parts. Takes its slot."};
+            list->primary = {"Give", &Give, 1, "", "A copy with its parts. Takes its slot"};
             AddBrowser(page, "Guns", list);
             locks::Gameplay(list, needs);
             give = list->run;
@@ -149,7 +149,7 @@ namespace tmem::pages
                 {
                     taking.active = false;
                     xt::log::Warn("weapons: copy #{} never showed up to take", taking.id);
-                    give->Flash("The copy never showed up.", true);
+                    give->Flash("The copy never showed up", true);
                 }
             });
         }
@@ -160,30 +160,30 @@ namespace tmem::pages
         auto& page = AddPage("Weapons", "crosshair");
         auto& tab = AddTab(page, "General");
 
-        auto* ammo = Switch("weapons.ammo.unlimited_ammo", "Unlimited Ammo", "Your guns never run out of ammo.",
+        auto* ammo = Switch("weapons.ammo.unlimited_ammo", "Infinite Ammo", "Your guns never run out of ammo",
             {"cheat flags", "ammo check", "ammo check 2"});
         Follow(ammo, unlimitedAmmo);
-        auto* clip = Switch("weapons.ammo.unlimited_clip", "Unlimited Clip", "The magazine never empties.", {"weapon clip"});
+        auto* clip = Switch("weapons.ammo.unlimited_clip", "No Reload", "The magazine stays full", {"weapon clip"});
         Bind(clip, &game::weapons::SetUnlimitedClip);
-        auto* throwables = Switch("weapons.ammo.unlimited_throwables", "Unlimited Throwables", "Knives and grenades aren't used up.",
+        auto* throwables = Switch("weapons.ammo.unlimited_throwables", "Infinite Throwables", "Knives and grenades aren't used up",
             {"cheat flags", "throwable use"});
         Follow(throwables, unlimitedThrowables);
-        auto* pressure = Switch("weapons.ammo.keep_pressure", "Pressure Never Drops", "No pumping the Tikhar or Helsing.",
+        auto* pressure = Switch("weapons.ammo.keep_pressure", "Infinite Pressure", "No pumping the Tikhar or Helsing",
             {"set_air_pressure"});
         Bind(pressure, &game::weapons::SetKeepPressure);
         Add(tab, "Ammo", {ammo, clip, throwables, pressure}).Look("magazine", "amber");
 
-        auto* recoil = Switch("weapons.handling.no_recoil", "No Recoil", "Shots don't kick your view or the gun.", {"weapon recoil"});
+        auto* recoil = Switch("weapons.handling.no_recoil", "No Recoil", "Shots don't kick your view or the gun", {"weapon recoil"});
         Bind(recoil, &game::weapons::SetNoRecoil);
-        auto* sway = Switch("weapons.handling.no_sway", "No Turn Sway", "The gun doesn't lag when you turn.", {"weapon sway"});
+        auto* sway = Switch("weapons.handling.no_sway", "No Turn Sway", "The gun doesn't lag when you turn", {"weapon sway"});
         Bind(sway, &game::weapons::SetNoSway);
-        auto* clean = Switch("weapons.handling.always_clean", "Always Clean", "Guns never get dirty and never jam.",
+        auto* clean = Switch("weapons.handling.always_clean", "Always Clean", "Guns never get dirty and never jam",
             {"weapon dirt", "weapon jam"});
         Bind(clean, &game::weapons::SetAlwaysClean);
-        auto* rate = Scale("weapons.handling.fire_rate", "Fire Rate", "Your guns only. Enemies stay normal.", 1.0f, 4.0f, 0.25f,
+        auto* rate = Scale("weapons.handling.fire_rate", "Fire Rate", "Your guns only. Enemies stay normal", 1.0f, 4.0f, 0.25f,
             {"shot interval"});
         Bind(rate, &game::weapons::SetFireRate);
-        auto* damage = Scale("weapons.handling.damage", "Damage", "Your hits only. Enemies hit as hard.", 1.0f, 10.0f, 0.5f,
+        auto* damage = Scale("weapons.handling.damage", "Damage", "Your hits only. Enemies hit as hard", 1.0f, 10.0f, 0.5f,
             {"damage apply", "npc damage apply", "bare damage apply"});
         damage->tick = [damage] {
             damageScale = damage->Value();
@@ -193,7 +193,7 @@ namespace tmem::pages
             damageScale = 1.0f;
             ApplyDamage();
         };
-        auto* oneHit = Switch("weapons.handling.one_hit_kills", "One Hit Kills", "Your hits kill. Careful near friends.",
+        auto* oneHit = Switch("weapons.handling.one_hit_kills", "One-Hit Kills", "Your hits kill. Careful near friends",
             {"damage apply", "npc damage apply", "bare damage apply"});
         oneHit->tick = [] {
             oneHitKills = true;
@@ -205,14 +205,14 @@ namespace tmem::pages
         };
         Add(tab, "Handling", {recoil, sway, clean, rate, damage, oneHit}).Look("rifle", "blue");
 
-        auto* attachments = Act("weapons.attachments.all", "Get All Attachments", "Fit them at a workbench.",
+        auto* attachments = Act("weapons.attachments.all", "Get All Attachments", "Fit them at a workbench",
             [] { return Added(game::upgrades::GiveAllAttachments()); }, {"upgrade add", "string pool"});
         attachments->confirm = "Adds every weapon attachment you don't have yet. They stay in your save.";
         Add(tab, "Attachments", {attachments}).Look("toolbox", "emerald");
 
         AddGuns(page);
 
-        Mirror("Unlimited Ammo", game::cheats::Flag::UnlimitedAmmo, unlimitedAmmo);
-        Mirror("Unlimited Throwables", game::cheats::Flag::UnlimitedThrowables, unlimitedThrowables);
+        Mirror("Infinite Ammo", game::cheats::Flag::UnlimitedAmmo, unlimitedAmmo);
+        Mirror("Infinite Throwables", game::cheats::Flag::UnlimitedThrowables, unlimitedThrowables);
     }
 }

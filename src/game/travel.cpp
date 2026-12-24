@@ -166,7 +166,7 @@ namespace tmem::game::travel
         std::uintptr_t Scene()
         {
             static const std::uintptr_t* const sceneGlobal = [] {
-                const auto at = Need("physics scene", ScenePattern, "Teleport To Place and Teleport To Objective find no ground");
+                const auto at = Need("physics scene", ScenePattern, "The Teleport tab and Go to Objective find no ground");
                 return at ? reinterpret_cast<const std::uintptr_t*>(xt::scan::Rip(at, 3, 8)) : nullptr;
             }();
             return sceneGlobal ? *sceneGlobal : 0;

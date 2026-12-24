@@ -42,7 +42,7 @@ namespace tmem::game::world
 
         SetTimeFn SetTime()
         {
-            static const auto set = reinterpret_cast<SetTimeFn>(Need("set game time", SetTimePattern, "Set Time Of Day won't work"));
+            static const auto set = reinterpret_cast<SetTimeFn>(Need("set game time", SetTimePattern, "Set Time of Day won't work"));
             return set;
         }
 

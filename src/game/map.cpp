@@ -226,7 +226,7 @@ namespace tmem::game::map
 
         MapMarkFn MarkShow()
         {
-            static const auto mark = reinterpret_cast<MapMarkFn>(Need("map mark", MapMarkPattern, "Reveal All Map Marks won't work"));
+            static const auto mark = reinterpret_cast<MapMarkFn>(Need("map mark", MapMarkPattern, "Reveal Map won't work"));
             return mark;
         }
 
@@ -239,7 +239,7 @@ namespace tmem::game::map
 
         AddTextFn TextAdd()
         {
-            static const auto addText = reinterpret_cast<AddTextFn>(Need("map text", AddTextPattern, "Reveal All Map Marks adds no texts"));
+            static const auto addText = reinterpret_cast<AddTextFn>(Need("map text", AddTextPattern, "Reveal Map adds no texts"));
             return addText;
         }
 
@@ -422,8 +422,8 @@ namespace tmem::game::map
 
     void Install()
     {
-        xt::hooks::CreateAt("map mark action load", MarkActionLoadPattern, &MarkLoadDetour, &originalMarkLoad, "Reveal All Map Marks is weaker");
-        xt::hooks::CreateAt("map text action load", TextActionLoadPattern, &TextLoadDetour, &originalTextLoad, "Reveal All Map Marks is weaker");
+        xt::hooks::CreateAt("map mark action load", MarkActionLoadPattern, &MarkLoadDetour, &originalMarkLoad, "Reveal Map is weaker");
+        xt::hooks::CreateAt("map text action load", TextActionLoadPattern, &TextLoadDetour, &originalTextLoad, "Reveal Map is weaker");
         ResolveLink();
         ReleaseRef();
         MarkShow();

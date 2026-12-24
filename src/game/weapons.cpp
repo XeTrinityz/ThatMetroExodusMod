@@ -234,7 +234,7 @@ namespace tmem::game::weapons
         xt::hooks::CreateAt("bare damage apply", BareDamageApplyPattern, &DamageApplyDetour<&originalBareDamageApply>,
             &originalBareDamageApply, "Damage won't work on some objects");
 
-        clip.Find("weapon clip", ClipPattern, ClipSubtract, {0x66, 0x90}, "Unlimited Clip won't work");
+        clip.Find("weapon clip", ClipPattern, ClipSubtract, {0x66, 0x90}, "No Reload won't work");
         jam.Find("weapon jam", JamPattern, JamTest, {0x31, 0xD2}, "Always Clean won't stop jams");
         // xorps xmm6, xmm6 and xorps xmm7, xmm7, each padded with a 6-byte nop.
         sway.Find("weapon sway", SwayPattern, SwayLoads,

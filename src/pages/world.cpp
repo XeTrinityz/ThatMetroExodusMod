@@ -224,7 +224,7 @@ namespace tmem::pages
             if (placesOn)
             {
                 std::vector<markers::Marker> found;
-                // The main objective's mark is Mark Objective's. Side tasks, like a teddy to find, stay.
+                // The main objective's mark is the Objectives row's. Side tasks, like a teddy to find, stay.
                 for (const auto& place : places)
                     if (place.task != game::map::Place::Task::Main)
                         found.push_back(PlaceMarker(place, here, PlaceColour, "map-pin", place.label, placeStyle));
@@ -257,10 +257,10 @@ namespace tmem::pages
         {
             const int changed = game::lights::Set(lightRange->Value(), on);
             if (changed < 0)
-                return Failed("Can't right now.");
+                return Failed("Can't right now");
             if (changed == 0)
-                return Done(on ? "Nothing to light in range." : "Nothing to put out in range.");
-            return Done(std::format("{} {}.", changed, on ? "lit" : "put out"));
+                return Done(on ? "Nothing to light in range" : "Nothing to put out in range");
+            return Done(std::format("{} {}", changed, on ? "lit" : "put out"));
         }
 
         // Part of a preset's name the way the list shows it, like "Desert 0" for desert_0.
@@ -276,16 +276,16 @@ namespace tmem::pages
         {
             // By their entry's key. Game thread only.
             static std::unordered_map<std::uint64_t, std::string> names;
-            auto* list = Make<Browser>("world.weather", "Weather", "The kinds of weather loaded right now.");
+            auto* list = Make<Browser>("world.weather", "Weather", "The kinds of weather loaded right now");
             list->categories = {{"Weather", "cloud", "blue"}};
             list->primary = {"Set",
                 [](const browse::Entry& entry, int) -> browse::Outcome {
                     const auto found = names.find(entry.key);
                     if (found == names.end() || !game::weather::Set(found->second))
-                        return {"Can't right now.", true};
+                        return {"Can't right now", true};
                     return {entry.name};
                 },
-                1, "", "Blends over. The level can change it."};
+                1, "", "Blends over. The level can change it"};
             AddBrowser(page, "Weather", list);
             locks::Gameplay(list, {"console", "string pool"});
             locks::Console(list, {"weather"});
@@ -334,17 +334,17 @@ namespace tmem::pages
             };
             Add(tab, "Enemies",
                 {
-                    option("world.plus.armored", "Armored Enemies", "Human enemies wear better armor.", Option::ArmoredEnemies),
-                    option("world.plus.grenadiers", "Grenadiers", "Human enemies throw more grenades.", Option::Grenadiers),
-                    option("world.plus.sneaky", "Sneaky Combat", "Human enemies fight sneakier.", Option::SneakyCombat),
-                    option("world.plus.tough", "Tough Creatures", "Creatures have thicker hides.", Option::ToughCreatures),
+                    option("world.plus.armored", "Armored Enemies", "Human enemies wear better armor", Option::ArmoredEnemies),
+                    option("world.plus.grenadiers", "Grenadiers", "Human enemies throw more grenades", Option::Grenadiers),
+                    option("world.plus.sneaky", "Sneaky Combat", "Human enemies fight sneakier", Option::SneakyCombat),
+                    option("world.plus.tough", "Tough Creatures", "Creatures have thicker hides", Option::ToughCreatures),
                 }).Look("skull", "rose");
             Add(tab, "World",
                 {
-                    option("world.plus.radiation", "Radiation Mode", "More places are radioactive.", Option::Radiation),
-                    option("world.plus.bad_weather", "Bad Weather", "Bad weather comes more often.", Option::BadWeather),
-                    option("world.plus.real_time", "Real Time Weather", "A day lasts 24 real hours.", Option::RealTimeWeather),
-                    option("world.plus.backpack", "Backpack Limit", "Craft supplies at a workbench only.", Option::BackpackLimit),
+                    option("world.plus.radiation", "Radiation Mode", "More places are radioactive", Option::Radiation),
+                    option("world.plus.bad_weather", "Bad Weather", "Bad weather comes more often", Option::BadWeather),
+                    option("world.plus.real_time", "Real Time Weather", "A day lasts 24 real hours", Option::RealTimeWeather),
+                    option("world.plus.backpack", "Backpack Limit", "Craft supplies at a workbench only", Option::BackpackLimit),
                 }).Look("globe", "amber");
         }
 
@@ -354,17 +354,17 @@ namespace tmem::pages
             const locks::Needs creatures = {"camera", "entity registry", "npc damage apply"};
             const locks::Needs onMap = {"camera", "world to map", "string pool"};
 
-            auto* enemies = Switch("world.markers.enemies", "Mark Enemies", "Through walls, with distance and health.", creatures);
+            auto* enemies = Switch("world.markers.enemies", "Enemies", "Through walls, with distance and health", creatures);
             Follow(enemies, markEnemies);
-            auto* friends = Switch("world.markers.friends", "Mark Friends", "Everyone on your side, through walls.", creatures);
+            auto* friends = Switch("world.markers.friends", "Friends", "Everyone on your side, through walls", creatures);
             Follow(friends, markFriends);
-            auto* loot = Switch("world.markers.loot", "Mark Loot", "Supplies, ammo, parts and loose guns.", {"camera", "entity registry", "string pool"});
+            auto* loot = Switch("world.markers.loot", "Supplies", "Supplies, ammo, parts and loose guns", {"camera", "entity registry", "string pool"});
             Follow(loot, markLoot);
-            auto* objective = Switch("world.markers.objective", "Mark Objective", "Your objective's X and how far it is.", onMap);
+            auto* objective = Switch("world.markers.objective", "Objectives", "Your objective's X and how far it is", onMap);
             Follow(objective, markObjective);
-            auto* places = Switch("world.markers.places", "Mark Map Places", "Every place on your map, with its name.", onMap);
+            auto* places = Switch("world.markers.places", "Map Places", "Every place on your map, with its name", onMap);
             Follow(places, markPlaces);
-            markerRange = Make<Slider>("world.markers.range", "Marker Range", "For enemies, friends and loot.", 25.0f, 500.0f, 25.0f,
+            markerRange = Make<Slider>("world.markers.range", "Marker Range", "For enemies, friends and supplies", 25.0f, 500.0f, 25.0f,
                 100.0f, " m");
             const auto style = [](Toggle* row) {
                 auto* made = markers::ShowRow(row->Id() + "style");
@@ -380,16 +380,16 @@ namespace tmem::pages
             markers::AddRows(tab, "world.markers.look");
 
             markers::SetProjector(&game::world::Project);
-            game::frame::Every("Mark Enemies", [] {
+            game::frame::Every("Enemy markers", [] {
                 static Marked marked;
                 MarkCreatures("enemies", markEnemies && !HudHidden(), true, EnemyColour, marked);
             });
-            game::frame::Every("Mark Friends", [] {
+            game::frame::Every("Friend markers", [] {
                 static Marked marked;
                 MarkCreatures("friends", markFriends && !HudHidden(), false, FriendColour, marked);
             });
-            game::frame::Every("Mark Loot", MarkLoot);
-            game::frame::Every("Mark Map", MarkMap);
+            game::frame::Every("Supply markers", MarkLoot);
+            game::frame::Every("Map markers", MarkMap);
         }
     }
 
@@ -398,7 +398,7 @@ namespace tmem::pages
         auto& page = AddPage("World", "globe");
         auto& tab = AddTab(page, "General");
 
-        auto* gameSpeed = Scale("world.time.speed", "Game Speed", "Back to normal when the game starts.", 0.25f, 4.0f, 0.25f,
+        auto* gameSpeed = Scale("world.time.speed", "Game Speed", "Back to normal when the game starts", 0.25f, 4.0f, 0.25f,
             {"time scale"});
         gameSpeed->saved = false;
         gameSpeed->tick = [gameSpeed] { speed = gameSpeed->Value(); };
@@ -407,19 +407,20 @@ namespace tmem::pages
             if (float* factor = game::world::SpeedFactor())
                 *factor = 1.0f;
         };
-        auto* daySpeed = Scale("world.time.day_speed", "Day Speed", "0x stops the clock at this hour.", 0.0f, 20.0f, 0.5f,
+        auto* daySpeed = Scale("world.time.day_speed", "Clock Speed", "0x stops the clock at this hour", 0.0f, 20.0f, 0.5f,
             {"cgame::on_frame"});
         Bind(daySpeed, &game::world::SetDaySpeed);
-        auto* hour = Make<Slider>("world.time.hour", "Hour", "The hour Set Time Of Day moves to.", 0.0f, 23.5f, 0.5f, 12.0f, "");
+        auto* hour = Make<Slider>("world.time.hour", "Hour", "The hour it moves to", 0.0f, 23.5f, 0.5f, 12.0f, "");
         hour->text = ClockText;
         hour->parse = ClockHour;
-        auto* setTime = Act("world.time.set", "Set Time Of Day", "Moves the clock on to that hour.",
-            [hour] { return game::world::SetTimeOfDay(hour->Value()) ? Done() : Failed("No clock to set here."); }, {"set game time"});
+        auto* setTime = Act("world.time.set", "Set Time of Day", "Moves the clock on to that hour",
+            [hour] { return game::world::SetTimeOfDay(hour->Value()) ? Done() : Failed("No clock to set here"); }, {"set game time"});
+        setTime->options = {hour};
         setTime->read = [] {
             const auto now = game::world::TimeOfDay();
             return now ? ClockText(*now) : std::string();
         };
-        Add(tab, "Time", {gameSpeed, daySpeed, hour, setTime}).Look("clock", "blue");
+        Add(tab, "Time", {gameSpeed, daySpeed, setTime}).Look("clock", "blue");
 
         game::frame::Every("Game Speed", [] {
             // Only writes while it's off normal, plus once on the way back, so the engine's own resets stand.
@@ -436,19 +437,19 @@ namespace tmem::pages
             applied = wanted;
         });
 
-        auto* nobody = Switch("world.combat.nobody_hurt", "Nobody Gets Hurt", "Nothing takes damage, you or enemies.", {"cheat flags"});
+        auto* nobody = Switch("world.combat.nobody_hurt", "Nobody Gets Hurt", "Nothing takes damage, you or enemies", {"cheat flags"});
         Follow(nobody, nobodyHurt);
         Mirror("Nobody Gets Hurt", game::cheats::Flag::GlobalGod, nobodyHurt);
         Add(tab, "Combat", {nobody}).Look("shield", "rose");
 
         const locks::Needs lamps = {"lamp state setter", "entity registry"};
-        lightRange = Make<Slider>("world.lights.range", "Light Range", "How far Light and Put Out reach.", 5.0f, 100.0f, 5.0f,
+        lightRange = Make<Slider>("world.lights.range", "Light Range", "How far Light and Put Out reach", 5.0f, 100.0f, 5.0f,
             25.0f, " m");
         Add(tab, "Lights",
             {
                 lightRange,
-                Act("world.lights.light_all", "Light Everything", "Lights lamps, candles and fires.", [] { return SetLights(true); }, lamps),
-                Act("world.lights.put_out_all", "Put Out Everything", "Puts out lamps, candles and fires.",
+                Act("world.lights.light_all", "Light Everything", "Lights lamps, candles and fires", [] { return SetLights(true); }, lamps),
+                Act("world.lights.put_out_all", "Put Out Everything", "Puts out lamps, candles and fires",
                     [] { return SetLights(false); }, lamps),
             }).Look("flame", "amber");
 

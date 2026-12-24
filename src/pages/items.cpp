@@ -43,7 +43,7 @@ namespace tmem::pages
         xt::Button* AddResources(const char* id, const char* label, const char* help, game::resources::Kind kind)
         {
             auto* row = Act(id, label, help,
-                [kind] { return game::resources::Add(kind, 100) ? Done() : Failed("Nothing to add them to yet."); });
+                [kind] { return game::resources::Add(kind, 100) ? Done() : Failed("Nothing to add them to yet"); });
             row->read = [kind] {
                 const auto count = game::resources::Count(kind);
                 return count ? std::format("{}", *count) : std::string();
@@ -55,38 +55,38 @@ namespace tmem::pages
     void AddItems()
     {
         auto& page = AddPage("Items", "backpack");
-        auto& tab = AddTab(page, "Items");
+        auto& tab = AddTab(page, "General");
 
-        auto* medkits = Switch("items.supplies.unlimited_medkits", "Unlimited Medkits", "Using a medkit doesn't use it up.",
+        auto* medkits = Switch("items.supplies.unlimited_medkits", "Infinite Medkits", "Using a medkit doesn't use it up",
             {"cheat flags", "medkit use", "medkit use 2"});
         Follow(medkits, unlimitedMedkits);
-        auto* filters = Switch("items.supplies.unlimited_filters", "Unlimited Spare Filters", "Fitting a filter doesn't use a spare.");
+        auto* filters = Switch("items.supplies.unlimited_filters", "Infinite Spare Filters", "Fitting a filter doesn't use a spare");
         Follow(filters, endlessFilters);
-        Add(tab, "Supplies", {medkits, filters}).Look("medkit", "rose");
+        Add(tab, "Supplies", {medkits, filters}).Look("package", "emerald");
 
-        auto* free = Switch("items.crafting.free", "Free Crafting", "Crafting costs nothing.", {"change_resources"});
+        auto* free = Switch("items.crafting.free", "Free Crafting", "Crafting costs nothing", {"change_resources"});
         Bind(free, &game::resources::SetFreeCrafting);
         Add(tab, "Crafting",
             {
                 free,
-                AddResources("items.crafting.add_materials", "Add 100 Materials", "Adds 100 materials to your backpack.",
+                AddResources("items.crafting.add_materials", "Add 100 Materials", "Adds 100 materials to your backpack",
                     game::resources::Kind::Materials),
-                AddResources("items.crafting.add_chemicals", "Add 100 Chemicals", "Adds 100 chemicals to your backpack.",
+                AddResources("items.crafting.add_chemicals", "Add 100 Chemicals", "Adds 100 chemicals to your backpack",
                     game::resources::Kind::Chemicals),
             }).Look("hammer", "amber");
 
         const locks::Needs journal = {"net property setter", "profile lookup"};
-        auto* notes = Act("items.collectibles.all_notes", "Collect All Notes", "Adds every diary note to the journal.",
+        auto* notes = Act("items.collectibles.all_notes", "Collect All Notes", "Adds every diary note to the journal",
             [] { return Added(game::collectibles::CollectAll(game::collectibles::Kind::Notes)); }, journal);
         notes->confirm = "Adds every diary note you haven't found. They stay in your save.";
-        auto* postcards = Act("items.collectibles.all_postcards", "Collect All Postcards", "Adds every postcard to the journal.",
+        auto* postcards = Act("items.collectibles.all_postcards", "Collect All Postcards", "Adds every postcard to the journal",
             [] { return Added(game::collectibles::CollectAll(game::collectibles::Kind::Postcards)); }, journal);
         postcards->confirm = "Adds every postcard you haven't found. They stay in your save.";
         Add(tab, "Collectibles", {notes, postcards}).Look("book", "purple");
 
-        Mirror("Unlimited Medkits", game::cheats::Flag::UnlimitedMedkits, unlimitedMedkits);
+        Mirror("Infinite Medkits", game::cheats::Flag::UnlimitedMedkits, unlimitedMedkits);
 
-        game::frame::Every("Unlimited Spare Filters", [] {
+        game::frame::Every("Infinite Spare Filters", [] {
             static int held = 0;
             static bool reported = false;
             if (!endlessFilters)

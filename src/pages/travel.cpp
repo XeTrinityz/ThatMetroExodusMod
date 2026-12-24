@@ -139,7 +139,7 @@ namespace tmem::pages
         };
         Arriving arriving;
 
-        // Holds God Mode on for a while after dropping in on a place, so the fall can't hurt.
+        // Holds Invincibility on for a while after dropping in on a place, so the fall can't hurt.
         constexpr ULONGLONG FallGuardMs = 4000;
         std::atomic<bool> fallGuard = false;
         std::atomic<ULONGLONG> fallGuardUntil = 0;
@@ -215,7 +215,7 @@ namespace tmem::pages
 
         Result GoTo(const float* target)
         {
-            return Go(target) ? Done() : Failed("No player yet.");
+            return Go(target) ? Done() : Failed("No player yet");
         }
 
         void Arrive()
@@ -229,7 +229,7 @@ namespace tmem::pages
                 {
                     arriving.active = false;
                     xt::log::Warn("travel: no ground found under '{}'", arriving.target.label);
-                    arriving.row->Flash("No ground found there.", true);
+                    arriving.row->Flash("No ground found there", true);
                 }
                 return;
             }
@@ -256,7 +256,7 @@ namespace tmem::pages
             if (!landing)
             {
                 if (--blinkFramesLeft <= 0)
-                    blink->Flash("Nowhere to stand there.", true);
+                    blink->Flash("Nowhere to stand there", true);
                 return;
             }
             blinkFramesLeft = 0;
@@ -290,21 +290,21 @@ namespace tmem::pages
         void AddPlaces(Page& page)
         {
             const locks::Needs needs = {"world to map", "physics scene", "string pool"};
-            auto* list = Make<Browser>("travel.places", "Places", "Takes you to a place on your map.");
+            auto* list = Make<Browser>("travel.places", "Teleport", "Takes you to a place on your map");
             list->categories = {{"Objective", "flag", "amber"}, {"Tasks", "clipboard", "emerald"}, {"Places", "map-pin", "blue"}};
             list->columns = {{"Distance", " m", &Metres}};
             list->primary = {"Go",
                 [list](const browse::Entry& entry, int) -> browse::Outcome {
                     const auto found = places.find(entry.key);
                     if (found == places.end())
-                        return {"That place is gone.", true};
+                        return {"That place is gone", true};
                     arriving = {true, found->second, ArriveFrames, list->run};
                     browse::Outcome waiting;
                     waiting.pending = true;
                     return waiting;
                 },
-                1, "", "Onto the ground or a roof there."};
-            AddBrowser(page, "Places", list);
+                1, "", "Onto the ground or a roof there"};
+            AddBrowser(page, "Teleport", list);
             // Closest first.
             if (list->sort)
                 list->sort->Pick(2);
@@ -321,16 +321,16 @@ namespace tmem::pages
 
         void AddChapters(Page& page)
         {
-            auto* list = Make<Browser>("travel.chapters", "Chapters", "Starts a chapter of the story.");
+            auto* list = Make<Browser>("travel.chapters", "Chapters", "Starts a chapter of the story");
             list->categories = {{"Chapters", "book", "amber"}};
             list->columns = {{"Chapter", "", [](float number) { return std::format("{:.0f}", number); }}};
             list->primary = {"Start",
                 [](const browse::Entry& entry, int) -> browse::Outcome {
                     if (!game::chapters::Start(game::chapters::All()[entry.key]))
-                        return {"Can't right now.", true};
+                        return {"Can't right now", true};
                     return {entry.name};
                 },
-                1, "Leaves this chapter now. The next autosave replaces an old one.", "From its beginning."};
+                1, "Leaves this chapter now. The next autosave replaces an old one.", "From its beginning"};
             AddBrowser(page, "Chapters", list);
             // In story order.
             if (list->sort)
@@ -360,68 +360,69 @@ namespace tmem::pages
 
     void AddTravel()
     {
-        auto& page = AddPage("Travel", "compass");
+        auto& page = AddPage("Travel", "map-pin");
         auto& tab = AddTab(page, "General");
 
-        auto* fly = Switch("travel.fly.noclip", "Noclip", "Jump up, crouch down, sprint to go fast.", {"camera"});
+        auto* fly = Switch("travel.fly.noclip", "Noclip", "Jump up, crouch down, sprint to go fast", {"camera"});
         Follow(fly, noclip);
-        auto* flySpeed = Scale("travel.fly.speed", "Noclip Speed", "How fast Noclip flies.", 0.25f, 5.0f, 0.25f, {"camera"});
+        auto* flySpeed = Scale("travel.fly.speed", "Noclip Speed", "How fast Noclip flies", 0.25f, 5.0f, 0.25f, {"camera"});
         flySpeed->tick = [flySpeed] { flyScale = flySpeed->Value(); };
         flySpeed->restore = [] { flyScale = 1.0f; };
-        blink = Act("travel.fly.blink", "Teleport Where You Look", "To the ground you look at, up to 500 m.",
+        fly->options = {flySpeed};
+        blink = Act("travel.fly.blink", "Go to Crosshair", "To the ground you look at, up to 500 m",
             [] {
                 blinkFramesLeft = BlinkFrames;
                 return Pending();
             },
             {"camera", "physics scene"});
-        Add(tab, "Fly", {fly, flySpeed, blink}).Look("move", "cyan");
+        Add(tab, "Fly", {fly, blink}).Look("move", "emerald");
 
         // The row flashes how the trip ended, and only exists once it's made.
         static Button* objective = nullptr;
-        objective = Act("travel.map.objective", "Teleport To Objective", "To your objective's X on the map.",
+        objective = Act("travel.map.objective", "Go to Objective", "To your objective's X on the map",
             [] {
                 const auto target = game::map::Objective(game::map::Places());
                 if (!target)
-                    return Failed("No objective on the map.");
+                    return Failed("No objective on the map");
                 arriving = {true, *target, ArriveFrames, objective};
                 return Pending();
             },
             {"world to map", "physics scene", "string pool"});
-        auto* reveal = Act("travel.map.reveal", "Reveal All Map Marks", "Marks every place in this level.",
+        auto* reveal = Act("travel.map.reveal", "Reveal Map", "Marks every place in this level",
             [] {
                 const int count = game::map::RevealMarks();
                 if (count < 0)
-                    return Failed("No map yet.");
-                return Done(count == 0 ? std::string("Nothing left to reveal.") : std::format("Revealed {}.", count));
+                    return Failed("No map yet");
+                return Done(count == 0 ? std::string("Nothing left to reveal") : std::format("Revealed {}", count));
             },
             {"map mark", "string pool"});
         reveal->confirm = "Shows every place on this level's map. The menu can't undo it.";
-        Add(tab, "Map", {objective, reveal}).Look("map", "emerald");
+        Add(tab, "Map", {objective, reveal}).Look("map", "cyan");
 
         // A position is kept under its level's name, which comes out of the string pool.
         const locks::Needs named = {"string pool"};
-        slot = Make<Choice>("travel.saved.slot", "Slot", "The slot Save and Teleport use.", std::vector<std::string>{"1", "2", "3", "4", "5"});
-        auto* save = Act("travel.saved.save", "Save Position", "Five for each level. Kept for good.",
+        slot = Make<Choice>("travel.saved.slot", "Slot", "The slot Mark Spot and Go to Slot use", std::vector<std::string>{"1", "2", "3", "4", "5"});
+        auto* save = Act("travel.saved.save", "Mark Spot", "Five for each level. Kept for good",
             [] {
                 const float* here = game::travel::Position();
                 if (!here)
-                    return Failed("No player yet.");
+                    return Failed("No player yet");
                 const std::string level = game::LevelName();
                 if (level.empty())
-                    return Failed("Can't tell which level this is.");
+                    return Failed("Can't tell which level this is");
                 const int index = slot->Index();
                 spots[level][index] = {true, {here[0], here[1], here[2]}};
                 SaveSpots();
                 NoteFilled();
                 xt::log::Info("travel: saved slot {} in '{}' at {:.2f} {:.2f} {:.2f}", index + 1, level, here[0], here[1], here[2]);
-                return Done(std::format("Saved to slot {}.", index + 1));
+                return Done(std::format("Saved to slot {}", index + 1));
             },
             named);
-        auto* toSlot = Act("travel.saved.go", "Teleport To Slot", "To the slot's position in this level.",
+        auto* toSlot = Act("travel.saved.go", "Go to Slot", "To the slot's position in this level",
             [] {
                 const auto level = spots.find(game::LevelName());
                 if (level == spots.end() || !level->second[slot->Index()].saved)
-                    return Failed("Nothing saved there in this level.");
+                    return Failed("Nothing saved there in this level");
                 const Spot target = level->second[slot->Index()];
                 return GoTo(target.position);
             },
@@ -439,10 +440,10 @@ namespace tmem::pages
                 return std::string("Empty");
             return Away(level->second[slot->Index()]);
         };
-        auto* back = Act("travel.saved.back", "Go Back", "To where you were before a teleport.",
+        auto* back = Act("travel.saved.back", "Go Back", "To where you were before a teleport",
             [] {
                 if (!before.saved || beforeLevel.empty() || beforeLevel != game::LevelName())
-                    return Failed("Nowhere to go back to.");
+                    return Failed("Nowhere to go back to");
                 const Spot target = before;
                 return GoTo(target.position);
             },
@@ -450,7 +451,7 @@ namespace tmem::pages
         back->read = [] {
             return before.saved && !beforeLevel.empty() && beforeLevel == game::LevelName() ? Away(before) : std::string();
         };
-        Add(tab, "Saved Positions", {slot, save, toSlot, back}).Look("bookmark", "purple");
+        Add(tab, "Saved Spots", {slot, save, toSlot, back}).Look("bookmark", "purple");
 
         AddPlaces(page);
         AddChapters(page);
@@ -460,7 +461,7 @@ namespace tmem::pages
         Mirror("Travel fall guard (immortal)", game::cheats::Flag::PlayerImmortal, fallGuard);
         game::frame::Every("Travel to place", Arrive);
         game::frame::Every("Noclip", Fly);
-        game::frame::Every("Teleport where you look", Blink);
+        game::frame::Every("Go to Crosshair", Blink);
         game::frame::Every("Travel fall guard", [] {
             if (fallGuard && GetTickCount64() >= fallGuardUntil)
                 fallGuard = false;

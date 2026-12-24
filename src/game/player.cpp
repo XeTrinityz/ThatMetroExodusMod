@@ -56,7 +56,7 @@ namespace tmem::game::player
         using MoveAllowActionFn = void(__fastcall*)(std::uintptr_t action, void* target);
         MoveTargetsFn originalMoveTargets = nullptr;
         MoveAllowActionFn originalMoveAllowAction = nullptr;
-        // The player while Unlimited Stamina is on, from the last Rest, so the detours leave everyone else alone.
+        // The player while Infinite Stamina is on, from the last Rest, so the detours leave everyone else alone.
         std::atomic<std::uintptr_t> restedEntity = 0;
 
         bool Resting(std::uintptr_t entity)
@@ -64,7 +64,7 @@ namespace tmem::game::player
             return infiniteStamina && entity && entity == restedEntity;
         }
 
-        // What the scripts want for the player while Unlimited Stamina holds its own values: the speed targets and the
+        // What the scripts want for the player while Infinite Stamina holds its own values: the speed targets and the
         // allowed moves, as they stood when it went on and as each script action since would have left them. They go
         // back to the player when it goes off, so a place the game makes you walk in is one again.
         struct Scripted
@@ -135,7 +135,7 @@ namespace tmem::game::player
             AllowAllMoves(entity);
         }
 
-        // Run Speed and Jump Height write the targets too, so nothing above the game's own 1 is taken for a script's.
+        // Move Speed and Jump Height write the targets too, so nothing above the game's own 1 is taken for a script's.
         void KeepScripted(std::uintptr_t entity)
         {
             std::scoped_lock held(scriptedLock);
@@ -274,7 +274,7 @@ namespace tmem::game::player
 
     void Install()
     {
-        constexpr const char* Loss = "Unlimited Stamina is weaker";
+        constexpr const char* Loss = "Infinite Stamina is weaker";
         xt::hooks::CreateAt("stamina drain", DrainPattern, &DrainDetour, &originalDrain, Loss);
         xt::hooks::CreateAt("script move speeds", MoveTargetsPattern, &MoveTargetsDetour, &originalMoveTargets, Loss);
         xt::hooks::CreateAt("script allowed moves", MoveAllowActionPattern, &MoveAllowActionDetour, &originalMoveAllowAction, Loss);

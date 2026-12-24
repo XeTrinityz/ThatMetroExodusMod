@@ -21,7 +21,7 @@ namespace tmem::pages
         // Filled before the game hook goes in, then only used on the game thread.
         std::vector<Mirrored> mirrored;
 
-        // Two rows can hold the same bit, like God Mode and the fall guard, so each is logged by its own name.
+        // Two rows can hold the same bit, like Invincibility and the fall guard, so each is logged by its own name.
         std::uint32_t Wanted()
         {
             std::uint32_t bits = 0;

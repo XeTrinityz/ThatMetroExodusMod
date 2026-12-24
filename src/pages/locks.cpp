@@ -37,11 +37,11 @@ namespace tmem::pages::locks
         std::string Reason(const Lock& lock)
         {
             if (lock.absent.load(std::memory_order_relaxed) || lock.consoleAbsent.load(std::memory_order_relaxed))
-                return "Not in this game version. Check for an update.";
+                return "Not in this game version. Check for an update";
             if (hookFailed.load(std::memory_order_relaxed))
-                return "Game hook failed. Check the log.";
+                return "Couldn't hook the game. Check the log";
             if (!loaded.load(std::memory_order_relaxed))
-                return "Load a save first.";
+                return "Load a save first";
             return {};
         }
     }
