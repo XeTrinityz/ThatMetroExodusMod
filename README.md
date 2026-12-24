@@ -67,6 +67,8 @@ Everything lives in `plugins\ThatMetroExodusMod` in the game folder.
 - `settings.toml` holds your settings. Delete it to go back to defaults.
 - `logs\ThatMetroExodusMod.log` is this run. `logs\ThatMetroExodusMod.prev.log` is the run before.
 
+When the game starts, the mod asks GitHub if there's a newer version and tells you if there is. It never downloads anything. Turn it off with Check for Updates in Settings, on the About tab.
+
 ## Reporting a problem
 
 Send `ThatMetroExodusMod.log` from the run where it went wrong. If the game crashed or you restarted it, send `ThatMetroExodusMod.prev.log` too. The top of the log shows the game build and whether every part of the game the mod needs was found.

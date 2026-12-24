@@ -8,6 +8,7 @@
 XT_MOD({
     .game = "Metro Exodus",
     .version = MOD_VERSION,
+    .download = "https://www.nexusmods.com/metroexodus/mods/158",
     .early = &tmem::start::Early,
     .pages = &tmem::pages::Add,
     .settings = &tmem::pages::AddSettings,

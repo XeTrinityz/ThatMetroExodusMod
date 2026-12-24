@@ -1,8 +1,6 @@
-## 2.0.1
+## 2.0.3
 
-- The menu has a new look. Lists show everything about an entry on one pane, and a list's column names sort it.
-- The menu draws right with HDR on. Settings has HDR and HDR Brightness when the game's picture is HDR.
-- Markers are new. Each is a pin with an icon for what it marks, and each kind has a Style, which is Icon and Name, Icon Only or Dot.
-- A new Look section sets the size and opacity of all markers, whether they show the distance, and whether far ones shrink to dots.
-- Clicks in the menu no longer reach the game.
-- The messages on screen are new, with one card per row.
+- Fixed the Gatling missing from the Guns tab and from weapon markers.
+- Gun markers show the same names as the Guns tab.
+- The Flamethrower is gone from the Guns tab, since it's from the Two Colonels DLC.
+- The mod tells you when a new version is out. It asks GitHub once when the game starts and never downloads anything. Turn it off with Check for Updates in Settings, on the About tab.
