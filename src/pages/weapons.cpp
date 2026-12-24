@@ -86,7 +86,6 @@ namespace tmem::pages
             {"Ashot", "pistol", "Shotgun", "Starts out with a single shot. Strong up close."},
             {"Bastard", "rifle", "Submachine gun", "Best at short range."},
             {"Bulldog", "rifle", "Assault rifle", "Hits harder than the Kalash and fires slower."},
-            {"Flamethrower", "flame", "Flamethrower", "Burns anything close to you."},
             {"Gatling", "magazine", "Machine gun", "Fires very fast."},
             {"Helsing", "crosshair", "Pneumatic", "Fires bolts with air pressure. Pump it up by hand."},
             {"Kalash", "rifle", "Assault rifle", "An all-round automatic rifle."},

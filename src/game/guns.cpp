@@ -50,7 +50,8 @@ namespace tmem::game::guns
         constexpr std::ptrdiff_t ItemPartCall = 0x878;
 
         // The base guns by the item type name the game gives them. The rest, like the RPK or the Duplet, are a base gun
-        // with other parts, made at a workbench.
+        // with other parts, made at a workbench. The flamethrower is left out, as every level has one but it's from the
+        // Two Colonels DLC.
         struct Kind
         {
             std::string_view type;
@@ -59,7 +60,6 @@ namespace tmem::game::guns
         constexpr Kind Kinds[] = {
             {"ak74", "Kalash"},
             {"ashot", "Ashot"},
-            {"flamethrower", "Flamethrower"},
             {"gatling", "Gatling"},
             {"helsing", "Helsing"},
             {"medved", "Medved"},

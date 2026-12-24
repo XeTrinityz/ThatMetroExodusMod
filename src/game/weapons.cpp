@@ -50,6 +50,8 @@ namespace tmem::game::weapons
         // 60 / rpm on load, and attachments apply here. Every gun has a fire part built in at +0x9B0, and this is slot
         // +0xD0 of that part's vtable, which is what tells a gun from everything else.
         constexpr const char* ShotIntervalPattern = "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 40 0F B6 81 5A FF FF FF 48 8D B9 50 F6 FF FF 33 F6 48 8B D9 3C 37 77";
+        // The Gatling's own version, which goes by how fast the barrels spin. The flamethrower is built on the Gatling.
+        constexpr const char* SpinIntervalPattern = "48 83 EC 28 85 D2 74 47 48 81 C1 50 F6 FF FF 80 B9 67 1B 00 00 00 74 16";
         constexpr std::ptrdiff_t ShotIntervalPart = 0x9B0;
         constexpr std::ptrdiff_t ShotIntervalCall = 0xD0;
         // Who holds a gun, the way the game's own owner lookup walks it: weapon +0x638 points at a pointer to a node + 8,
@@ -109,6 +111,7 @@ namespace tmem::game::weapons
         // Kept from the hook, since the hook changes the bytes the pattern matches.
         std::uintptr_t npcDamageApply = 0;
         std::uintptr_t shotInterval = 0;
+        std::uintptr_t spinInterval = 0;
 
         using DamageApplyFn = std::uint64_t(__fastcall*)(std::uintptr_t part, std::uintptr_t hit, float* health, std::uintptr_t extra);
         DamageApplyFn originalDamageApply = nullptr;
@@ -219,6 +222,7 @@ namespace tmem::game::weapons
         xt::hooks::CreateAt("weapon recoil", RecoilPattern, &RecoilDetour, &originalRecoil, "No Recoil won't work");
         shotInterval = xt::hooks::CreateAt("shot interval", ShotIntervalPattern, &ShotIntervalDetour, &originalShotInterval,
             "Fire Rate, Find Guns and weapon markers won't work");
+        spinInterval = Need("spin interval", SpinIntervalPattern, "The Gatling won't be listed or marked");
         xt::hooks::CreateAt("damage apply", DamageApplyPattern, &DamageApplyDetour<&originalDamageApply>, &originalDamageApply,
             "Damage won't work on some targets");
         npcDamageApply = xt::hooks::CreateAt("npc damage apply", NpcDamageApplyPattern, &DamageApplyDetour<&originalNpcDamageApply>,
@@ -284,6 +288,7 @@ namespace tmem::game::weapons
 
     bool IsGun(std::uintptr_t entity)
     {
-        return PartCalls(entity + ShotIntervalPart, ShotIntervalCall, shotInterval);
+        const auto part = entity + ShotIntervalPart;
+        return PartCalls(part, ShotIntervalCall, shotInterval) || PartCalls(part, ShotIntervalCall, spinInterval);
     }
 }
