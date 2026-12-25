@@ -1,0 +1,8 @@
+# The mod on Nexus. mod_id, file and file_name come from python dev/nexus.py info.
+game = "metroexodus"
+page = 158
+mod_id = "11742440587422"
+file = "8646891"
+file_name = "That Metro Exodus Mod"
+# Moves the old main file to the archive when a new version goes up.
+archive_old = true

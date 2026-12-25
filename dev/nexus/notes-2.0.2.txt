@@ -1,0 +1,10 @@
+## 2.0.2
+
+- Every icon in the menu is redrawn with more detail, and the menu has a cleaner look with both mouse and controller.
+- The menu is faster while it's open.
+- Fixed a stutter about every second while the menu was open.
+- Fixed a short hitch when the menu opened, a page changed or a list's pictures came in.
+- The names over a list are its only sort now, in the grid too. The sort box is gone.
+- On a controller, LB and RB stop at a page's last tab and name the next page. One more press goes to it, so pressing fast no longer lands you on another page.
+- On a controller, switching to a list with categories no longer jumps.
+- Fixed letters going missing in the menu after its size or layout changed.

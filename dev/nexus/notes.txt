@@ -1,0 +1,11 @@
+## 2.2.0
+
+- Hotkeys. With keyboard and mouse, point at a switch, slider, choice or button, press B and then the key you want, like F3 or Shift + F3. It works with the menu open or closed. Backspace takes it off again.
+- A list keeps its order while it's open. The place you teleported to no longer jumps to the other end of the list.
+- On a controller, the page list is simpler and each page has its own colour.
+- On a controller, the grid shows an entry's group or detail under its name.
+- Some rows have new names, so all my mods use the same ones. God Mode is Invincibility, Unlimited Clip is No Reload and Teleport Where You Look is Go to Crosshair. Your settings carry over.
+- Some settings moved into the options of the row they belong to, like Noclip Speed under Noclip. Press Space on the row, or X on a controller.
+- Fixed names in the item details that lost their last letter.
+- New pistol, rifle and magazine icons.
+- The zip has Ultimate ASI Loader 10.1.4 now, so replace winmm.dll too.
