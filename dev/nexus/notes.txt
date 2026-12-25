@@ -1,9 +1,11 @@
-## 2.1.0
+## 2.2.0
 
-- Travel has a Chapters tab. It starts any chapter of the story from its beginning. It leaves the chapter you're in, so make a quick save first if you want to come back.
-- World has a New Game Plus tab. It turns on eight of the game's New Game Plus options in any run: Armored Enemies, Grenadiers, Sneaky Combat, Tough Creatures, Radiation Mode, Bad Weather, Real Time Weather and Backpack Limit. Most of them take hold when a level loads. They don't work in the two DLC stories.
-- World has a Weather tab. It lists the kinds of weather the level has loaded and switches to one.
-- New page, Visuals: Field Of View past the game's limit, Hide HUD, Hide Hands And Gun, Photo Mode Range, Lamp Brightness, Lens Flares, Marks Last Longer and White World.
-- New on the Player page: Damage Taken, and your hidden karma with buttons to add or remove a point. Karma stays in your save.
-- New on the Travel page: Teleport Where You Look and Noclip Speed.
-- New on the World page: Day Speed. At 0x the clock stops.
+- Hotkeys. With keyboard and mouse, point at a switch, slider, choice or button, press B and then the key you want, like F3 or Shift + F3. It works with the menu open or closed. Backspace takes it off again.
+- A list keeps its order while it's open. The place you teleported to no longer jumps to the other end of the list.
+- On a controller, the page list is simpler and each page has its own colour.
+- On a controller, the grid shows an entry's group or detail under its name.
+- Some rows have new names, so all my mods use the same ones. God Mode is Invincibility, Unlimited Clip is No Reload and Teleport Where You Look is Go to Crosshair. Your settings carry over.
+- Some settings moved into the options of the row they belong to, like Noclip Speed under Noclip. Press Space on the row, or X on a controller.
+- Fixed names in the item details that lost their last letter.
+- New pistol, rifle and magazine icons.
+- The zip has Ultimate ASI Loader 10.1.4 now, so replace winmm.dll too.
